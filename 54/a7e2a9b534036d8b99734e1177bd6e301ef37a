@@ -1,0 +1,52 @@
+src/analysis/retail/paladin/protection/modules/core/Defensives/LayOnHands.tsx
+  s_e8386fadf04941::t_4ce87c3878f89e 29-31
+src/analysis/retail/paladin/protection/CombatLogParser.ts
+  s_e8386fadf04941::t_4ce87c3878f89e 50,115
+scripts/benchmarks/README.md
+  s_e8386fadf04941::t_ec0b559844215a 14-19,21-22
+  s_e8386fadf04941::t_8cd018cf925a74 20
+src/analysis/retail/paladin/protection/modules/spells/WordOfGlory.tsx
+  s_e8386fadf04941::t_ad14e5bf4988c4 31-33,89-92,95-98,138-139,172-187,377,385-400,403,405-408,418-424
+src/analysis/retail/paladin/protection/guide/WordOfGlorySection.tsx
+  s_e8386fadf04941::t_501791584ce315 156-157
+src/analysis/retail/paladin/protection/guide/DefensiveChoiceSection.tsx
+  s_e8386fadf04941::t_1cc1dc05693dbb 1,19-22,52,54,58-63,149-164,168,176,218-235
+scripts/benchmarks/prot-paladin.ts
+  s_e8386fadf04941::t_8cd018cf925a74 17-18,309,446-471,485-490,546-550,556-557,559,569-582
+src/analysis/retail/paladin/protection/modules/talents/LayingDownArms.ts
+  s_e8386fadf04941::t_39ee6d63f205cd 1-56
+src/analysis/retail/paladin/protection/Guide.tsx
+  s_e8386fadf04941::t_8caada898efadd 14,58
+src/analysis/retail/paladin/protection/CHANGELOG.tsx
+  s_e8386fadf04941::t_94ad67b92a0eb7 6
+src/analysis/retail/paladin/protection/guide/survivalTalents.ts
+  s_e8386fadf04941::t_701ac67b95f80f 14-16,60-61,72-74,79-81,128-129
+src/analysis/retail/paladin/protection/modules/Abilities.tsx
+  s_e8386fadf04941::t_339d3eea4cebaf 135-136,240-241
+src/analysis/retail/paladin/protection/guide/ImprovementPlanSection.tsx
+  s_e8386fadf04941::t_3e60b80772b048 1-162,164-174,178-210
+  s_e8386fadf04941::t_8caada898efadd 163
+  s_e8386fadf04941::t_b08df18f39e433 175-177
+src/analysis/retail/paladin/protection/modules/features/DefensiveChoice.ts
+  s_e8386fadf04941::t_3e4ba8408b5576 45-48,99-103,219-221,229-231,243-246,256-258
+src/analysis/retail/paladin/protection/guide/improvementPlan.ts
+  s_e8386fadf04941::t_d49895a1dbfd32 1-100,103-258,260-265,271-302,305-306
+  s_e8386fadf04941::t_ec0b559844215a 259,266-270
+  s_e8386fadf04941::t_b08df18f39e433 101-102,303-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54a7e2a9b534036d8b99734e1177bd6e301ef37a",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
