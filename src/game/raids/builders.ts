@@ -11,13 +11,16 @@ export function buildBoss(params: {
   name: string;
   background?: string;
   timeline?: Boss['fight']['timeline'];
+  softMitigationChecks?: Boss['fight']['softMitigationChecks'];
 }): Boss {
+  const { softMitigationChecks, ...encounter } = params;
   return {
-    ...params,
+    ...encounter,
     headshot: `https://assets.rpglogs.com/img/warcraft/bosses/${params.id % REPEAT_BOSS_OFFSET}-icon.jpg`,
     icon: `https://assets.rpglogs.com/img/warcraft/bosses/${params.id % REPEAT_BOSS_OFFSET}-icon.jpg`,
     fight: {
       timeline: params.timeline,
+      softMitigationChecks,
     },
   };
 }

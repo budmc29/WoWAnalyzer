@@ -11,6 +11,15 @@ export default {
       // Blizzard DungeonEncounter id, which WCL uses as its encounter id.
       id: 3513,
       name: "Kith'ix",
+      // Tank bomb (CL.tank_bomb) in BigWigs: https://github.com/BigWigsMods/BigWigs/blob/master/TheUnbindingOfKithix/Kithix.lua
+      // Shadow + Physical in one spell (https://www.wowhead.com/spell=1304930); a multi-school hit is
+      // not pure Physical, so MitigationCheck reads it from the magical list.
+      softMitigationChecks: {
+        physical: [],
+        magical: [
+          1304930, // Dark Devastation
+        ],
+      },
     }),
   },
 } satisfies Raid;

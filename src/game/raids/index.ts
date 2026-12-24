@@ -18,9 +18,13 @@ import SiegeOfOrgrimmar from './siege_of_orgrimmar';
 
 interface EncounterConfig {
   vantusRuneBuffId?: number;
+  /**
+   * Tank-buster spell ids checked by `MitigationCheck`. Ids are matched against the damage event's
+   * ability id, and the list is picked by the hit's school (Physical vs anything else).
+   */
   softMitigationChecks?: {
-    physical: [];
-    magical: [];
+    physical: number[];
+    magical: number[];
   };
   resultsWarning?: string;
   phases?: Record<string, PhaseConfig>;
