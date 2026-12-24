@@ -1,0 +1,541 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Protection Paladin: Midnight support and survivability coach</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:1000px;margin:2rem auto;padding:0 1.25rem;line-height:1.55;color:#1d1d1f;background:#fbfaf7}
+h1{color:#8a5a00;border-bottom:3px solid #e8b100;padding-bottom:.4rem}h2{color:#003a70;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}h3{color:#003a70}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #d8d8d8;padding:.45rem .6rem;vertical-align:top;text-align:left}th{background:#f1ead8}tr:nth-child(even) td{background:#fff}
+code{background:#efefef;padding:.1rem .3rem;border-radius:3px;font-size:.88em}a{color:#0058a3}hr{border:0;border-top:1px solid #ddd;margin:2rem 0}li{margin:.2rem 0}</style></head><body><h1>Protection Paladin: Midnight support and survivability coach</h1>
+<p>Plan date: 24 Dec 2026. Branch base: <code>midnight</code> @ <code>50bf95e436</code>. Live game patch: 12.1.7 (repo knows up to 12.1.0).</p>
+<h2>TL;DR</h2>
+<ul>
+<li><strong>Where we are:</strong> Prot is switched on but marked <code>Unmaintained</code> at patch 12.0.7. It&#39;s left out of typecheck and lint. The one open PR that brings it up to 12.1 (#8127) has had no activity for 10 weeks.</li>
+<li><strong>Workstream A, compatibility:</strong> land #8127 (or take it over), fix four confirmed bugs, then raise the support level to <code>MaintainedPartial</code>. That&#39;s about 6 small PRs.</li>
+<li><strong>Workstream B, survivability coach:</strong> new Guide sections that grade how well you stay alive, not just your damage. They cover SotR coverage, every major defensive, Word of Glory timing, spike damage you took with nothing up, and deaths you could have avoided. Raid and M+ get separate advice.</li>
+<li><strong>Workstream C, benchmarks:</strong> compare your log with the top players through the Warcraft Logs API, because their website blocks scraping. The current top-10 data is in section 6.</li>
+<li><strong>Section 7</strong> is a tank playbook. It covers Ardent Defender vs Guardian of Ancient Kings, which talents to take and when to give up damage to survive. The coach in B teaches the same rules.</li>
+</ul>
+<hr>
+<h2>1. Local setup (done)</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>pnpm install</code></td>
+<td>OK. Your shell exports <code>NODE_ENV=production</code>, which <strong>skips dev dependencies</strong>. Use <code>NODE_ENV=development pnpm install --prod=false</code>.</td>
+</tr>
+<tr>
+<td><code>pnpm run typecheck</code></td>
+<td>Clean</td>
+</tr>
+<tr>
+<td><code>pnpm exec vitest run src/analysis/retail/paladin</code></td>
+<td>15/15 pass (Holy only; Prot has no tests)</td>
+</tr>
+<tr>
+<td>Typecheck with Prot included (temporary tsconfig)</td>
+<td><strong>0 errors across 46 Prot files</strong>, so the exclude can go</td>
+</tr>
+<tr>
+<td><code>oxlint</code> inside the worktree</td>
+<td>Fails because it picks up the parent checkout&#39;s <code>.oxlintrc.json</code>. Run lint from the main checkout or in CI.</td>
+</tr>
+<tr>
+<td>Run the app</td>
+<td><code>NODE_ENV=development pnpm start</code>, then open the example report from <code>CONFIG.tsx</code></td>
+</tr>
+</tbody></table>
+<h2>2. What exists today</h2>
+<p><strong>Config</strong> (<code>src/analysis/retail/paladin/protection/CONFIG.tsx</code>)</p>
+<ul>
+<li><code>SupportLevel.Unmaintained</code>, <code>patchCompatibility: &#39;12.0.7&#39;</code>.</li>
+<li>Contributors list emallson, who no longer plays Prot.</li>
+<li>Left out of <code>tsconfig.json:44</code> and <code>.oxlintrc.json:32</code>.</li>
+</ul>
+<p><strong>What the Guide covers today</strong> (<code>Guide.tsx</code>)</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it grades</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Core Skills</td>
+<td>Downtime, plus cooldowns in the <code>COOLDOWNS</code> category (Armaments, Wings/Sentinel, Divine Toll)</td>
+<td>No defensives</td>
+</tr>
+<tr>
+<td>Resource Use</td>
+<td>Time at Holy Power cap, builder chart</td>
+<td>Fine</td>
+</tr>
+<tr>
+<td>Rotation</td>
+<td>APL</td>
+<td>Templar only, with a &quot;not implemented&quot; warning for Lightsmith, which <strong>93% of top players run</strong></td>
+</tr>
+<tr>
+<td>Defensive Cooldowns</td>
+<td>AD and GoAK timeline</td>
+<td>No Sentinel, Divine Shield, Lay on Hands, Spellwarding, Sacrifice or Holy Bulwark</td>
+</tr>
+<tr>
+<td>Active Mitigation</td>
+<td>Labelled &quot;WIP!&quot;, shows only a Consecration timeline</td>
+<td>No SotR grading at all</td>
+</tr>
+</tbody></table>
+<p><strong>Survivability work that exists but doesn&#39;t reach the Guide:</strong></p>
+<ul>
+<li>SotR physical-hit coverage, SotR overcap and SotR casts that hit nothing are statistics only.</li>
+<li>Word of Glory overheal and wasted Shining Light procs have thresholds but no UI.</li>
+<li>The Word of Glory timing tab is standalone.</li>
+<li><code>MitigationCheck</code> is a statistic but <strong>does nothing</strong>, because no Midnight boss defines <code>softMitigationChecks</code>.</li>
+</ul>
+<p><strong>Confirmed bugs (I read the code myself):</strong></p>
+<ol>
+<li><code>ArdentDefender.tsx:31</code> and <code>GuardianOfAncientKings.tsx:47</code>: <code>!this.defensiveActive</code> is never called, so the guard is always false. It&#39;s harmless today only because <code>recordMitigation</code> filters the hits anyway.</li>
+<li><code>GuardianOfAncientKings.tsx:18-21</code>: the Guardian of Ancient Queens check looks for Queen casts after a normalizer has already renamed them to Kings, so the Queen branch probably never runs.</li>
+<li><code>AplCheck.tsx:14-23</code>: the Hammer of Light rule checks the Light&#39;s Deliverance buff, but its text says &quot;you have Blessing of Dawn&quot;.</li>
+<li><code>ConsecrationDefensives.tsx</code>: copied from the SotR module.<ul>
+<li>Its text says Consecration &quot;nearly doubles armor&quot;.</li>
+<li>It credits <strong>all</strong> armor mitigation to Consecration instead of the part Consecration adds.</li>
+<li>It still has a field called <code>sotrDurationPerCast</code>.</li>
+</ul>
+</li>
+<li>Ardent Defender&#39;s cheat-death heal isn&#39;t tracked. The 12.1.7 changes (+20% max HP, AD no longer ends when it saves you) aren&#39;t modelled. #8127 sets AD to 30% DR, which <strong>contradicts</strong> the guides (20%). Check this in a log before merging.</li>
+</ol>
+<p><strong>Shared tank code we can reuse instead of building:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Reuse</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SotR uptime plus &quot;hits taken without SotR&quot; chart</td>
+<td><code>DamageTakenPointChart</code>, <code>TrackedHit</code>, <code>isArmorMitigated</code></td>
+<td>Guardian <code>IronfurGuideSection.tsx</code></td>
+</tr>
+<tr>
+<td>SotR graded like a defensive</td>
+<td><code>MajorDefensive</code> with custom <code>explainPerformance</code></td>
+<td>Vengeance Demon Spikes in <code>MajorDefensives/config.ts</code></td>
+</tr>
+<tr>
+<td>Word of Glory self-heal grading</td>
+<td><code>MitigationSegments</code></td>
+<td>Blood <code>DeathStrike/UsageSection.tsx</code></td>
+</tr>
+<tr>
+<td>Divine Shield</td>
+<td><code>MajorDefensiveBuff</code></td>
+<td>Holy Paladin <code>modules/spells/DivineShield.tsx</code></td>
+</tr>
+<tr>
+<td>Raid vs M+ switch</td>
+<td><code>isMythicPlus(fight)</code> in <code>src/common/isMythicPlus.ts</code></td>
+<td>Vengeance <code>FuryTracker</code>, Blood <code>RuneForgeChecker</code></td>
+</tr>
+</tbody></table>
+<h2>3. Issues and PRs</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Type</th>
+<th>State</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/pull/8127">#8127</a></td>
+<td>PR</td>
+<td>Open, changes requested, idle since 17 Oct</td>
+<td><strong>Top priority.</strong> Adds 12.1 APL, Sentinel, Holy Bulwark, Glory of the Vanguard, cast efficiency for Hammer of Wrath and Judgment, and re-enables lint and typecheck. It has an unanswered review from emallson.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/pull/8005">#8005</a></td>
+<td>PR</td>
+<td>Closed, too big</td>
+<td>Use it as a list of ideas to bring over in small PRs: SotR hit coverage, Holy Armaments charge pool, Divine Toll attribution, HP waste by cooldown window, the inverted SotR overcap fix</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/pull/8078">#8078</a></td>
+<td>PR</td>
+<td>Merged</td>
+<td>Starting point. Midnight spell data, Hammer of Light at 3 HP</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/pull/7994">#7994</a></td>
+<td>PR</td>
+<td>Merged</td>
+<td>Re-enabled the spec. emallson&#39;s points (&quot;APL almost certainly wrong&quot;, Hammer of Light) still apply</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/pull/8065">#8065</a></td>
+<td>PR</td>
+<td>Open (Holy)</td>
+<td>Adds <code>HAMMER_OF_WRATH_CAST</code> to <code>SPELLS/paladin.ts</code> again. Conflicts with #8127</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/issues/7981">#7981</a></td>
+<td>Issue</td>
+<td>Open</td>
+<td>Cooldowns drift with flat CDR plus a haste change. Affects Prot&#39;s many resets</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/issues/7894">#7894</a></td>
+<td>Issue</td>
+<td>Open</td>
+<td>M+ boss DPS is divided by the whole key duration</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/issues/6752">#6752</a></td>
+<td>Issue</td>
+<td>Open</td>
+<td>Buff-style cooldowns (Wings, GoAK) have no cast timeline. Nice to have</td>
+</tr>
+<tr>
+<td><a href="https://github.com/WoWAnalyzer/WoWAnalyzer/issues/7567">#7567</a></td>
+<td>Issue</td>
+<td>Open (Holy)</td>
+<td>Checklist pattern to copy. There is <strong>no Prot tracking issue</strong>; the repo rules say agents don&#39;t create issues, so that&#39;s yours to open</td>
+</tr>
+</tbody></table>
+<p>Not in the repo yet, and it blocks some logs: <strong>patches 12.1.5 and 12.1.7</strong> and the <strong>Unbinding of Kith&#39;ix</strong> raid zone (<code>src/game/raids/</code>, <code>PATCHES.ts</code>, <code>Config.ts</code>). Without them, Kith&#39;ix logs won&#39;t map to a raid.</p>
+<h2>4. Workstream A: make it compatible</h2>
+<p>Each line is one small PR. Maintainers rejected #8005 for being too big, so keep each PR to one thing.</p>
+<table>
+<thead>
+<tr>
+<th>PR</th>
+<th>Scope</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A1</td>
+<td><strong>Finish #8127.</strong> Rebase it onto <code>midnight</code> and resolve the <code>paladin.ts</code> conflict with #8065. Answer the 17 Oct review: <code>hasResource</code> with <code>getResourceBeforeCast</code>, split the Consecration rule, drop <code>always</code>, extend <code>buffStacks</code>, empty describes return <code>() =&gt; null</code>. Add a changelog entry. Check AD at 20% vs 30% in a log. If the author doesn&#39;t reply, ask in the PR before taking it over.</td>
+<td>CI green, approved by emallson</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><strong>Remove Prot from the <code>tsconfig</code> and <code>.oxlintrc</code> excludes</strong>, if #8127 doesn&#39;t already. Typecheck is already clean.</td>
+<td><code>pnpm typecheck</code> and <code>pnpm lint</code> pass with Prot included</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><strong>Bug fixes 1-4 above.</strong> Call <code>defensiveActive(event)</code>, fix the Queens detection, fix the APL text, rework Consecration so it credits only the armor it adds.</td>
+<td>Numbers match a hand check on one log</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><strong>Lightsmith APL.</strong> Remove the &quot;not implemented&quot; warning and model Holy Armaments (Bulwark/Weapon), Blessing of the Forge and Shake the Heavens timing.</td>
+<td>Lightsmith log shows real APL feedback</td>
+</tr>
+<tr>
+<td>A5</td>
+<td><strong>Patch data.</strong> Add 12.1.5/12.1.7 and the Kith&#39;ix zone (shared, small). Model the 12.1.7 AD changes.</td>
+<td>Kith&#39;ix log loads with the right boss</td>
+</tr>
+<tr>
+<td>A6</td>
+<td><strong>Config.</strong> <code>MaintainedPartial</code>, <code>patchCompatibility: &#39;12.1.7&#39;</code>, current contributors, updated description, a 12.1 example report.</td>
+<td>Spec page shows as maintained</td>
+</tr>
+</tbody></table>
+<h2>5. Workstream B: survivability coach</h2>
+<p>The idea: a new <strong>&quot;Survive&quot;</strong> area at the top of the Guide that answers three questions.</p>
+<ul>
+<li>Did I mitigate the damage I could have?</li>
+<li>Did I use my cooldowns on the right hits?</li>
+<li>Did I die to something I had an answer for?</li>
+</ul>
+<p>Each section grades you and says why, in plain words.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>How</th>
+<th>Reuse</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>B1</td>
+<td><strong>SotR coverage.</strong> Uptime bar, % of physical hits taken without SotR, the biggest unmitigated hits on a chart, overcap seconds. Grade targets: about 90%+ coverage of physical damage in raid, 95%+ during big pulls in M+.</td>
+<td>Move the existing SotR, overcap and no-damage stats into one section</td>
+<td>Guardian Ironfur section, <code>DamageTakenPointChart</code></td>
+</tr>
+<tr>
+<td>B2</td>
+<td><strong>Major defensives, all of them.</strong> Add Sentinel, Divine Shield, Lay on Hands (self and others), Blessing of Spellwarding and Sacrifice, Holy Bulwark and Light of the Titans to the existing Defensive Cooldowns. Show casts per pull vs possible casts.</td>
+<td>New <code>MajorDefensiveBuff</code> classes, then extend <code>Defensives/config.tsx</code></td>
+<td>Holy <code>DivineShield.tsx</code>, MajorDefensives timeline</td>
+</tr>
+<tr>
+<td>B3</td>
+<td><strong>&quot;AD or GoAK?&quot; check.</strong> For each big hit (top 5% by damage), show what you had up and what was off cooldown. Flag: GoAK sitting ready during your biggest hits, AD held for more than 30s past its cooldown, both stacked on a small hit while the next big hit came unprotected.</td>
+<td>New analyzer over damage events plus cooldown state from <code>SpellUsable</code></td>
+<td><code>MitigationSegments</code></td>
+</tr>
+<tr>
+<td>B4</td>
+<td><strong>Word of Glory grading.</strong> Free Shining Light casts used vs wasted, WoG casts above 70% HP (wasted), and times you dropped below 35% HP with WoG available. Show the existing timing graph inline.</td>
+<td>Bring the <code>WordOfGlory.tsx</code> thresholds into the Guide</td>
+<td>Blood Death Strike <code>UsageSection</code></td>
+</tr>
+<tr>
+<td>B5</td>
+<td><strong>Death review.</strong> For each death: damage taken in the last 5s, what was up, what was available. Verdict: avoidable, unlucky or mechanic.</td>
+<td>Use the core <code>DeathRecapTracker</code> with cooldown state</td>
+<td>Death recap</td>
+</tr>
+<tr>
+<td>B6</td>
+<td><strong>Raid vs M+ mode.</strong> Choose thresholds and tips with <code>isMythicPlus(fight)</code>. In M+, weight defensives per pull and look at Leech and WoG more. In raid, weight planned use for the known tank hits.</td>
+<td>One config object per mode</td>
+<td><code>isMythicPlus</code></td>
+</tr>
+<tr>
+<td>B7</td>
+<td><strong>Survival talent check.</strong> Compare your talents with the build most top players run (section 6). Flag survival talents you skipped and the damage you gain for it, for example &quot;No Final Stand: you lose Divine Shield taunt and DR; 49/50 top M+ players take it.&quot;</td>
+<td>Static list kept in the spec folder; patch-gated</td>
+<td><code>info.combatant.hasTalent</code></td>
+</tr>
+<tr>
+<td>B8</td>
+<td><strong>Soft mitigation checks.</strong> Add <code>softMitigationChecks</code> for the Venomous Abyss and Kith&#39;ix tank hits so <code>MitigationCheck</code> works again. Every tank spec benefits.</td>
+<td>Shared boss config</td>
+<td><code>parser/shared/modules/MitigationCheck</code></td>
+</tr>
+</tbody></table>
+<p>Order: B1, B2, B4, then B3 and B5, then B6 to B8. B1, B2 and B4 reuse existing pieces, so they come first.</p>
+<h2>6. Workstream C: benchmarks from top players</h2>
+<p><strong>Data I could get on 24 Dec 2026:</strong></p>
+<ul>
+<li>Warcraft Logs and Archon both put up a &quot;confirm you are human&quot; page, and Raider.IO timed out.</li>
+<li>So the numbers below come from sites built on Warcraft Logs data: murlok.io, u.gg, seemeta and mythicstats.</li>
+</ul>
+<p><strong>M+ Season 2, top 10 Prot Paladins by rating</strong> (<a href="https://murlok.io/paladin/protection/m+">murlok.io</a>):</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Player</th>
+<th>Region</th>
+<th>Rating</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Executionèr (Hyjal)</td>
+<td>US</td>
+<td>4344</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Selectx (Azshara)</td>
+<td>KR</td>
+<td>4265</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Noobadin (Sargeras)</td>
+<td>US</td>
+<td>4258</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Lagbugdc (Frostmourne)</td>
+<td>US</td>
+<td>4255</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Danaey (Tarren Mill)</td>
+<td>EU</td>
+<td>4255</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Pinkzilla (Silvermoon)</td>
+<td>EU</td>
+<td>4221</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Saltycheeks (Tarren Mill)</td>
+<td>EU</td>
+<td>4198</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Yodafotm (Illidan)</td>
+<td>US</td>
+<td>4197</td>
+</tr>
+<tr>
+<td>9</td>
+<td>위풍댕댕 (Azshara)</td>
+<td>KR</td>
+<td>4194</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Forrestpal (Zuljin)</td>
+<td>US</td>
+<td>4167</td>
+</tr>
+</tbody></table>
+<p><strong>What the top players run:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Raid (Mythic Venomous Abyss)</th>
+<th>M+ (top 50 / top 800 logs)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hero tree</td>
+<td>Lightsmith about 89-96%</td>
+<td>Lightsmith 93-98%</td>
+</tr>
+<tr>
+<td>Talents every top player takes</td>
+<td>n/a</td>
+<td>AD, GoAK, Sentinel, Empyrean Authority, Gift of the Golden Val&#39;kyr, Righteous Protector, Bulwark of Righteous Fury, Sanctified Plates, Unbreakable Spirit, Sacrifice, Lay on Hands</td>
+</tr>
+<tr>
+<td>Near-universal</td>
+<td>n/a</td>
+<td>Final Stand 49/50, Sanctuary 48, Strength in Adversity 48, Spellwarding 46, Faith&#39;s Armor 47</td>
+</tr>
+<tr>
+<td>Skipped</td>
+<td>n/a</td>
+<td>Blessed Word 2/50, Tyr&#39;s Enforcer 2/50, Seal of Charity 0</td>
+</tr>
+<tr>
+<td>Secondary stats</td>
+<td>Crit ≈ Haste &gt; Mastery, very little Vers</td>
+<td>Crit 31%, Haste 29%, Mastery 29%, <strong>Vers about 4%</strong>, Leech 250-290</td>
+</tr>
+<tr>
+<td>Trinkets</td>
+<td>Voracious Heart of Ula&#39;tek 52%, Zul&#39;jin&#39;s Guillotine Technique 35%</td>
+<td>Twisted Horror&#39;s Tendril, Guillotine, Voracious Heart</td>
+</tr>
+<tr>
+<td>Embellishment</td>
+<td>Arcanoweave Lining 72%</td>
+<td>Arcanoweave Lining</td>
+</tr>
+</tbody></table>
+<p>Takeaway: the best M+ tanks take <strong>every</strong> major defensive and almost no pure-damage talents. They make up the damage with good play, not with talent points.</p>
+<p><strong>Still missing:</strong></p>
+<ul>
+<li>The top-10 Mythic raid player list.</li>
+<li>Per-log behaviour: SotR uptime, casts per minute of AD and GoAK, WoG count, damage taken per second, deaths.</li>
+</ul>
+<p><strong>Next step to get it:</strong></p>
+<ul>
+<li>C1: script against the <strong>Warcraft Logs v2 API</strong> (OAuth client credentials, free to register). It pulls the top 10 rankings per Venomous Abyss boss and Kith&#39;ix, and the top 10 M+ runs.</li>
+<li>For each log, compute the same metrics as B1-B5.</li>
+<li>Save the result as a static JSON file per patch in the spec folder.</li>
+<li>C2: show &quot;you vs top 10 median&quot; next to each Guide grade, for example &quot;SotR coverage 81% (top 10 median 93%)&quot;.</li>
+<li>Needs: a WCL API client id and secret. I&#39;ll ask for them through the secret tool when C1 starts. I haven&#39;t fetched or stored anything yet.</li>
+</ul>
+<h2>7. Tank playbook (what the coach teaches)</h2>
+<p><strong>Ardent Defender or Guardian of Ancient Kings?</strong></p>
+<ul>
+<li><strong>AD:</strong> 90s cooldown, 8s, 20% DR, and it heals you to about 12% HP when you&#39;d otherwise die. Since 12.1.7 it also gives +20% max HP and doesn&#39;t end when it saves you.<ul>
+<li>Use it <strong>freely, on cooldown</strong>, for steady damage, trash packs and medium tank hits.</li>
+<li>Using it twice per fight beats holding it once.</li>
+</ul>
+</li>
+<li><strong>GoAK:</strong> 50% DR, 8s, 3 min, two charges with Empyrean Authority.<ul>
+<li>Save it for the <strong>known biggest hit or burst window</strong>: the boss&#39;s tank mechanic, a Fortified big pull, a Tyrannical buster.</li>
+<li>Never on a hit AD could handle.</li>
+</ul>
+</li>
+<li><strong>Rule of thumb:</strong> AD for &quot;this is getting heavy&quot;, GoAK for &quot;this will kill me&quot;. Don&#39;t stack them unless the hit kills through either alone. Stagger them so something is always ready.</li>
+<li><strong>Sentinel:</strong> treat it as a third defensive, not just a damage cooldown.</li>
+<li><strong>Lay on Hands:</strong> an emergency heal, usually on someone else.</li>
+<li><strong>Divine Shield:</strong> with Final Stand it&#39;s a group taunt and DR; in M+ it also clears a nasty debuff.</li>
+</ul>
+<p><strong>SotR first, always.</strong></p>
+<ul>
+<li>Keep Shield of the Righteous up nearly all the time against physical damage.</li>
+<li>About 20% haste is enough for that. At 25-30% haste you can also fit Word of Glory in without gaps.</li>
+<li>Use Word of Glory on free Shining Light procs, around 30-50% HP, never topped up.</li>
+</ul>
+<p><strong>When to give up damage to survive.</strong> This is the honest version, where survival and damage pull in different directions.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Survive</th>
+<th>Damage</th>
+<th>Call</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Progression raid boss, or any key where you&#39;re dying</td>
+<td>Final Stand, Sanctuary, Light of the Titans, Leech enchant</td>
+<td>Instrument of the Divine, Blessed Word</td>
+<td><strong>Survive.</strong> A dead tank does 0 DPS and wipes the pull.</td>
+</tr>
+<tr>
+<td>Farm boss and healers are bored</td>
+<td>Drop Final Stand / Light of the Titans</td>
+<td>Take Instrument of the Divine</td>
+<td>Damage. That&#39;s the only time it&#39;s free.</td>
+</tr>
+<tr>
+<td>High M+ key (top players)</td>
+<td>Every major defensive and Spellwarding</td>
+<td>Almost no damage talents</td>
+<td>Survive. 49/50 top players do this.</td>
+</tr>
+<tr>
+<td>Stats</td>
+<td>A little Leech in M+</td>
+<td>Crit/Haste/Mastery evenly, very little Vers</td>
+<td>Follow the top players; skip the &quot;Vers for safety&quot; advice for now</td>
+</tr>
+</tbody></table>
+<p><strong>Raid vs M+ differences</strong></p>
+<ul>
+<li><strong>Raid:</strong> plan your defensives per tank hit and tank swap, and use soft mitigation checks. Defensives should <strong>line up</strong> with the boss timeline, so holding GoAK for the buster is right.</li>
+<li><strong>M+:</strong> damage comes per pull. Use AD early in big pulls and GoAK on the dangerous casters/frontals or the second wave. Use WoG and Leech more, and expect Spellwarding and Sacrifice to save runs.</li>
+</ul>
+<h2>8. Order and milestones</h2>
+<ol>
+<li><strong>Week 1:</strong> A1 (land #8127), A2, A3. The spec type-checks, lint passes and the bugs are fixed.</li>
+<li><strong>Week 2:</strong> A5, A6, B1. Kith&#39;ix loads, the spec is <code>MaintainedPartial</code>, SotR coverage is in the Guide.</li>
+<li><strong>Week 3:</strong> B2, B4, A4. Full defensive coverage, WoG grading, Lightsmith APL.</li>
+<li><strong>Week 4:</strong> B3, B5, B6. The &quot;AD or GoAK&quot; check, death review, raid/M+ mode.</li>
+<li><strong>After that:</strong> B7, B8, C1, C2. Talent check, soft mitigation checks, benchmarks.</li>
+</ol>
+<p>How we verify each PR:</p>
+<ul>
+<li>Typecheck, lint and paladin tests pass.</li>
+<li>Load one Mythic Venomous Abyss log and one +15 or higher M+ log locally and hand-check one number per new section.</li>
+<li>Add a changelog entry.</li>
+</ul>
+<h2>9. Risks and open questions</h2>
+<ul>
+<li><strong>#8127 ownership:</strong> it&#39;s someone else&#39;s PR. Ask in the PR before taking it over; don&#39;t just open a duplicate.</li>
+<li><strong>Unverified numbers:</strong> AD at 20% vs 30% DR, and the 12.1.7 changes. Confirm against a real log before grading anyone on them.</li>
+<li><strong>Benchmark data:</strong> needs a WCL API key, and its rate limits mean the job runs once per patch, not live.</li>
+<li><strong>Grading thresholds</strong> (90% SotR coverage, the 35% HP WoG cut-off) are starting points. Tune them against the top-10 benchmark from C1.</li>
+<li><strong>Maintainers:</strong> a new survivability area is a design change in the Guide. Share a screenshot with emallson early.</li>
+</ul>
+</body></html>
