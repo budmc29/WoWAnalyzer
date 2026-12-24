@@ -1,5 +1,9 @@
 import { GuideProps, Section } from 'interface/guide';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
+import ShieldOfTheRighteousSection from './ShieldOfTheRighteousSection';
+import WordOfGlorySection from './WordOfGlorySection';
+import DefensiveUsageSection from './DefensiveUsageSection';
+import SurvivalTalentsSection from './SurvivalTalentsSection';
 
 /**
  * The "Survive" coach. Each survival topic lives in its own sub-section file in
@@ -10,15 +14,16 @@ export default function SurviveSection({
   events,
   info,
 }: GuideProps<typeof CombatLogParser>) {
-  void modules;
-  void events;
-  void info;
   return (
     <Section title="Survive">
       <p>
         Staying alive comes first. This section grades the habits that keep a Protection Paladin
         alive in raid and Mythic+.
       </p>
+      <ShieldOfTheRighteousSection modules={modules} events={events} info={info} />
+      <WordOfGlorySection modules={modules} events={events} info={info} />
+      <DefensiveUsageSection />
+      <SurvivalTalentsSection info={info} />
     </Section>
   );
 }

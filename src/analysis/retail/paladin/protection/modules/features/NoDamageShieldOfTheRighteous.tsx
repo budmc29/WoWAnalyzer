@@ -47,6 +47,9 @@ class NoDamageShieldOfTheRighteous extends Analyzer {
 
   get sotrCastToHitRatio(): number {
     const totalCasts: number = this.sotrCastsToHits.size;
+    if (totalCasts === 0) {
+      return 1;
+    }
     let numCastsWithHit = 0;
     this.sotrCastsToHits.forEach((hits, cast) => {
       if (hits.length > 0) {
