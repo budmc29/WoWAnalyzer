@@ -25,6 +25,18 @@ const COOLDOWN_IDS: Record<MajorDefensiveKey, number> = {
   sentinel: SPELLS.SENTINEL.id,
 };
 
+/**
+ * Major defensive buffs that count as covering a pull when they are already up at its first
+ * damaging hit (for example Ardent Defender pressed just before the pull timer ran out).
+ */
+const MAJOR_BUFF_IDS: number[] = [
+  TALENTS.ARDENT_DEFENDER_TALENT.id,
+  SPELLS.GUARDIAN_OF_ANCIENT_KINGS.id,
+  SPELLS.GUARDIAN_OF_ANCIENT_KINGS_QUEEN.id,
+  SPELLS.SENTINEL.id,
+  SPELLS.DIVINE_SHIELD.id,
+];
+
 export interface PullDefensives {
   id: number;
   name: string;
@@ -38,6 +50,11 @@ export interface PullDefensives {
   totalCasts: number;
   /** A major defensive was off cooldown when you first took damage in this pull. */
   readyAtStart?: boolean;
+  /**
+   * A major defensive buff was already up when you first took damage in this pull, even if it
+   * was cast before the pull started (and so is not in `casts`).
+   */
+  coveredAtStart?: boolean;
   /** You took damage during this pull. */
   tookDamage: boolean;
 }
@@ -57,7 +74,7 @@ function enemyCount(pull: WCLDungeonPull): number | undefined {
 /**
  * Ardent Defender, Guardian of Ancient Kings and Sentinel casts per minute (raid and M+) and, in
  * Mythic+, per dungeon pull, using the pull list WCL attaches to the fight (`fight.dungeonPulls`).
- * Flags big pulls with no major defensive pressed. When an M+ log has no pull list, the Guide
+ * Flags big pulls with no major defensive pressed and none already up at the first hit. When an M+ log has no pull list, the Guide
  * falls back to casts per minute.
  */
 export default class DefensivesPerPull extends Analyzer {
@@ -148,6 +165,9 @@ export default class DefensivesPerPull extends Analyzer {
     }
     pull.tookDamage = true;
     pull.readyAtStart = this.tracked.some((key) => this.spellUsable.isAvailable(COOLDOWN_IDS[key]));
+    pull.coveredAtStart = MAJOR_BUFF_IDS.some((id) =>
+      this.selectedCombatant.hasBuff(id, event.timestamp),
+    );
   }
 
   get isMythicPlus() {
@@ -162,10 +182,14 @@ export default class DefensivesPerPull extends Analyzer {
     return this.pulls.filter((pull) => pull.isBig);
   }
 
-  /** Big pulls where you took damage, had a major defensive ready, and pressed none. */
+  /**
+   * Big pulls where you took damage, had a major defensive ready, were not already covered by a
+   * major defensive buff at the first hit, and pressed none during the pull.
+   */
   get bigPullsWithoutDefensive() {
     return this.bigPulls.filter(
-      (pull) => pull.tookDamage && pull.readyAtStart && pull.totalCasts === 0,
+      (pull) =>
+        pull.tookDamage && pull.readyAtStart && !pull.coveredAtStart && pull.totalCasts === 0,
     );
   }
 

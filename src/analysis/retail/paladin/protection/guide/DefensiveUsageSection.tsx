@@ -17,6 +17,17 @@ import {
 } from 'analysis/retail/paladin/protection/modules/features/DefensivesPerPull';
 
 /**
+ * Holy Armaments under its `Abilities` primary id (Sacred Weapon, 432472), which is the id
+ * `SpellUsable` emits cooldown updates under and `CooldownBar` filters on. The talent id
+ * (432459) would show an empty "never used" bar. Name and icon stay Holy Armaments.
+ */
+const HOLY_ARMAMENTS_COOLDOWN: Spell = {
+  id: SPELLS.SACRED_WEAPON_TALENT.id,
+  name: TALENTS.HOLY_ARMAMENTS_PROTECTION_TALENT.name,
+  icon: TALENTS.HOLY_ARMAMENTS_PROTECTION_TALENT.icon,
+};
+
+/**
  * Spells to list, each as the id its `Abilities` entry is keyed on. Holy Bulwark is listed as
  * Holy Armaments because it shares its charges with Sacred Weapon.
  */
@@ -25,7 +36,7 @@ const defensiveSpells = (combatant: Combatant): Spell[] => [
   ...(combatant.hasTalent(TALENTS.ARDENT_DEFENDER_TALENT) ? [TALENTS.ARDENT_DEFENDER_TALENT] : []),
   ...(combatant.hasTalent(TALENTS.SENTINEL_TALENT) ? [SPELLS.SENTINEL] : []),
   ...(combatant.hasTalent(TALENTS.HOLY_ARMAMENTS_PROTECTION_TALENT)
-    ? [TALENTS.HOLY_ARMAMENTS_PROTECTION_TALENT]
+    ? [HOLY_ARMAMENTS_COOLDOWN]
     : []),
   SPELLS.DIVINE_SHIELD,
   ...(combatant.hasTalent(TALENTS.LAY_ON_HANDS_TALENT) ? [getLayOnHandsSpell(combatant)] : []),
@@ -97,7 +108,8 @@ function DefensivesPerPullPanel({ modules, info }: GuideProps<typeof CombatLogPa
           perf={missed.length === 0 ? QualitativePerformance.Good : QualitativePerformance.Fail}
         />{' '}
         <strong>{missed.length}</strong> of {perPull.bigPulls.length} big pulls had a major
-        defensive ready and you pressed none.
+        defensive ready, none already up at the first hit, and you pressed none. A defensive pressed
+        just before the pull still counts when it was up at the first hit.
       </p>
       <table>
         <thead>
@@ -133,6 +145,7 @@ function DefensivesPerPullPanel({ modules, info }: GuideProps<typeof CombatLogPa
                       pressed
                     </>
                   )}
+                  {!flagged && pull.coveredAtStart && <>covered at pull</>}
                 </td>
               </tr>
             );
