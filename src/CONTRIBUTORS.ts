@@ -3143,3 +3143,8 @@ export const Lassitude: Contributor = {
     Twitter: 'https://x.com/LassitudeSZLA',
   },
 };
+
+export const Theo: Contributor = {
+  nickname: 'Theo',
+  github: 'budmc29',
+};

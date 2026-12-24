@@ -1,8 +1,9 @@
 import { change, date } from 'common/changelog';
-import { apolex, Baloop, emallson } from 'CONTRIBUTORS';
+import { apolex, Baloop, emallson, Theo } from 'CONTRIBUTORS';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 24), 'Marked the spec as partially maintained for patch 12.1.7, rewrote the description and added a "How to survive" playbook covering Shield of the Righteous, Ardent Defender vs Guardian of Ancient Kings, Word of Glory and raid vs Mythic+ play.', Theo),
   change(date(2026, 12, 24), 'Fixed Ardent Defender and Guardian of Ancient Kings crediting mitigation outside their buff windows, made Guardian of Ancient Kings track both the Kings and Glyph of the Queen variants, and reworked Consecration to credit only the 5% damage reduction from Sanctuary instead of all armor mitigation (it no longer grants armor in Midnight).', Baloop),
   change(date(2026, 12, 24), 'Brought in the Midnight rotation, Grand Crusader, Hammer of Wrath and defensive rework. The rotation check now uses Holy Power and Divine Guidance stacks from before each cast, and Consecration is graded separately for spending capped Divine Guidance and for keeping its buff up. Ardent Defender is documented at 30% damage reduction with the 12.1 changes to Improved Ardent Defender.', Baloop),
   change(date(2026, 9, 6), 'Added missing Midnight spell data (tier set bonuses, apex talent procs, hero tree auras) and corrected Hammer of Light\'s Holy Power cost to 3.', Baloop),
