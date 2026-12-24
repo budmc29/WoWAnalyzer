@@ -1,0 +1,283 @@
+import SPELLS from 'common/SPELLS/paladin';
+import TALENTS from 'common/TALENTS/paladin';
+import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
+import Events, { Ability, CastEvent, DamageEvent } from 'parser/core/Events';
+import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
+import SpellUsable from './SpellUsable';
+
+/** Share of hits (by damage) that count as "big hits". */
+export const BIG_HIT_SHARE = 0.05;
+/** Always look at at least this many hits, when the fight has that many. */
+export const MIN_BIG_HITS = 3;
+/** Ardent Defender sitting ready for longer than this while you take damage is flagged. */
+export const AD_HELD_THRESHOLD_MS = 30000;
+/**
+ * Gaps between damage events longer than this are treated as out of combat (between pulls or
+ * during a phase with no tank damage) and do not count towards AD being held.
+ */
+export const AD_HELD_MAX_DAMAGE_GAP_MS = 5000;
+/** Overall grade: total flags at or below each value. */
+export const DEFENSIVE_CHOICE_FLAG_THRESHOLDS = { perfect: 0, good: 1, ok: 3 };
+
+const AD_ID = TALENTS.ARDENT_DEFENDER_TALENT.id;
+const GOAK_ID = TALENTS.GUARDIAN_OF_ANCIENT_KINGS_TALENT.id;
+
+export type HitVerdictKind = 'good' | 'bad' | 'neutral';
+
+export interface TrackedDamage {
+  timestamp: number;
+  amount: number;
+  ability: Ability;
+  adActive: boolean;
+  goakActive: boolean;
+  sentinelActive: boolean;
+  sotrActive: boolean;
+  adReady: boolean;
+  goakReady: boolean;
+}
+
+export interface BigHit extends TrackedDamage {
+  verdict: string;
+  verdictKind: HitVerdictKind;
+  /** Neither AD nor GoAK was up because both had been stacked on smaller damage before. */
+  afterWastedStack: boolean;
+}
+
+export interface AdHeldWindow {
+  start: number;
+  end: number;
+  /** Time AD was ready while you were taking damage. */
+  heldMs: number;
+}
+
+export interface WastedStack {
+  /** First damage event taken with both AD and GoAK up. */
+  start: number;
+  /** Biggest hit taken during the stack. */
+  biggestHit: number;
+  /** The next big hit, taken with neither up. */
+  nextBigHit: BigHit;
+}
+
+/**
+ * "Ardent Defender or Kings?" check. Records every hit you take with what was active and what
+ * was ready, then grades the biggest hits: Ardent Defender belongs on cooldown for steady
+ * damage, Guardian of Ancient Kings on the hits that would kill you.
+ */
+export default class DefensiveChoice extends Analyzer {
+  static dependencies = {
+    spellUsable: SpellUsable,
+  };
+
+  protected spellUsable!: SpellUsable;
+
+  readonly hasAd: boolean;
+  readonly hasGoak: boolean;
+
+  private hits: TrackedDamage[] = [];
+  private adWindow: { start: number; lastSeen: number; heldMs: number } | null = null;
+
+  adHeldWindows: AdHeldWindow[] = [];
+  bigHits: BigHit[] = [];
+  /** Big hits taken with nothing major up while GoAK was ready. */
+  goakMissedHits: BigHit[] = [];
+  wastedStacks: WastedStack[] = [];
+  /** Smallest hit that still counts as a big hit. */
+  bigHitCutoff = 0;
+
+  constructor(options: Options) {
+    super(options);
+    this.hasAd = this.selectedCombatant.hasTalent(TALENTS.ARDENT_DEFENDER_TALENT);
+    this.hasGoak = this.selectedCombatant.hasTalent(TALENTS.GUARDIAN_OF_ANCIENT_KINGS_TALENT);
+    this.active = this.hasAd || this.hasGoak;
+    if (!this.active) {
+      return;
+    }
+    this.addEventListener(Events.damage.to(SELECTED_PLAYER), this.onDamage);
+    if (this.hasAd) {
+      this.addEventListener(
+        Events.cast.by(SELECTED_PLAYER).spell(TALENTS.ARDENT_DEFENDER_TALENT),
+        this.onAdCast,
+      );
+    }
+    this.addEventListener(Events.fightend, this.onFightEnd);
+  }
+
+  private onDamage(event: DamageEvent) {
+    if (event.sourceIsFriendly) {
+      return;
+    }
+    const amount = event.amount + (event.absorbed || 0);
+    if (amount <= 0) {
+      return;
+    }
+    const ts = event.timestamp;
+    const combatant = this.selectedCombatant;
+    const adReady = this.hasAd && this.spellUsable.isAvailable(AD_ID);
+    const goakReady = this.hasGoak && this.spellUsable.isAvailable(GOAK_ID);
+    this.hits.push({
+      timestamp: ts,
+      amount,
+      ability: event.ability,
+      adActive: combatant.hasBuff(AD_ID, ts),
+      goakActive: combatant.hasBuff(GOAK_ID, ts),
+      sentinelActive: combatant.hasBuff(SPELLS.SENTINEL.id, ts),
+      sotrActive: combatant.hasBuff(SPELLS.SHIELD_OF_THE_RIGHTEOUS_BUFF.id, ts),
+      adReady,
+      goakReady,
+    });
+    this.trackAdHeld(ts, adReady);
+  }
+
+  private trackAdHeld(ts: number, adReady: boolean) {
+    if (!this.hasAd) {
+      return;
+    }
+    if (!adReady) {
+      this.closeAdWindow(ts);
+      return;
+    }
+    if (!this.adWindow) {
+      this.adWindow = { start: ts, lastSeen: ts, heldMs: 0 };
+      return;
+    }
+    const gap = ts - this.adWindow.lastSeen;
+    if (gap <= AD_HELD_MAX_DAMAGE_GAP_MS) {
+      this.adWindow.heldMs += gap;
+    }
+    this.adWindow.lastSeen = ts;
+  }
+
+  private onAdCast(event: CastEvent) {
+    this.closeAdWindow(event.timestamp);
+  }
+
+  private closeAdWindow(end: number) {
+    if (!this.adWindow) {
+      return;
+    }
+    if (this.adWindow.heldMs > AD_HELD_THRESHOLD_MS) {
+      this.adHeldWindows.push({
+        start: this.adWindow.start,
+        end,
+        heldMs: this.adWindow.heldMs,
+      });
+    }
+    this.adWindow = null;
+  }
+
+  private onFightEnd() {
+    this.closeAdWindow(this.adWindow?.lastSeen ?? this.owner.fight.end_time);
+    this.gradeBigHits();
+  }
+
+  private gradeBigHits() {
+    if (this.hits.length === 0) {
+      return;
+    }
+    const count = Math.min(
+      this.hits.length,
+      Math.max(MIN_BIG_HITS, Math.ceil(this.hits.length * BIG_HIT_SHARE)),
+    );
+    const bySize = [...this.hits].sort((a, b) => b.amount - a.amount);
+    const cutoff = bySize[count - 1].amount;
+    const bigSet = new Set(bySize.slice(0, count));
+
+    // Episodes of AD and GoAK both being up. An episode with no big hit in it was spent on
+    // smaller damage; it is wasted if the next big hit then lands with neither up.
+    const pendingStacks: Array<{ start: number; biggestHit: number }> = [];
+    let stack: { start: number; biggestHit: number; hadBigHit: boolean } | null = null;
+
+    this.hits.forEach((hit) => {
+      const isBig = bigSet.has(hit);
+      if (hit.adActive && hit.goakActive) {
+        if (!stack) {
+          stack = { start: hit.timestamp, biggestHit: 0, hadBigHit: false };
+        }
+        stack.biggestHit = Math.max(stack.biggestHit, hit.amount);
+        stack.hadBigHit = stack.hadBigHit || isBig;
+      } else if (stack) {
+        if (!stack.hadBigHit) {
+          pendingStacks.push({ start: stack.start, biggestHit: stack.biggestHit });
+        }
+        stack = null;
+      }
+      if (!isBig) {
+        return;
+      }
+
+      const neitherUp = !hit.adActive && !hit.goakActive;
+      const afterWastedStack = neitherUp && pendingStacks.length > 0;
+      const bigHit: BigHit = { ...hit, afterWastedStack, ...this.verdict(hit, afterWastedStack) };
+      if (afterWastedStack) {
+        pendingStacks.forEach((wasted) =>
+          this.wastedStacks.push({ ...wasted, nextBigHit: bigHit }),
+        );
+      }
+      // A big hit settles any earlier stacks: either it was covered or it was flagged above.
+      pendingStacks.length = 0;
+      if (bigHit.goakReady && !hit.adActive && !hit.goakActive && !hit.sentinelActive) {
+        this.goakMissedHits.push(bigHit);
+      }
+      this.bigHits.push(bigHit);
+    });
+    this.bigHitCutoff = cutoff;
+  }
+
+  private verdict(
+    hit: TrackedDamage,
+    afterWastedStack: boolean,
+  ): { verdict: string; verdictKind: HitVerdictKind } {
+    if (hit.goakActive) {
+      return { verdict: 'Covered by Guardian of Ancient Kings - good.', verdictKind: 'good' };
+    }
+    if (hit.adActive) {
+      return { verdict: 'Covered by Ardent Defender - good.', verdictKind: 'good' };
+    }
+    if (hit.sentinelActive) {
+      return { verdict: 'Covered by Sentinel - good.', verdictKind: 'good' };
+    }
+    if (hit.goakReady) {
+      return {
+        verdict:
+          'GoAK was ready and you took this hit with nothing up - press GoAK for hits like this.',
+        verdictKind: 'bad',
+      };
+    }
+    if (hit.adReady) {
+      return {
+        verdict:
+          'AD was ready and you took this hit with nothing up - press AD before hits like this.',
+        verdictKind: 'bad',
+      };
+    }
+    if (afterWastedStack) {
+      return {
+        verdict: 'Nothing left: AD and GoAK were stacked earlier on smaller damage. Split them.',
+        verdictKind: 'bad',
+      };
+    }
+    return {
+      verdict: 'Both were on cooldown - plan them for hits like this next time.',
+      verdictKind: 'neutral',
+    };
+  }
+
+  get flagCount(): number {
+    return this.goakMissedHits.length + this.adHeldWindows.length + this.wastedStacks.length;
+  }
+
+  get performance(): QualitativePerformance {
+    const flags = this.flagCount;
+    if (flags <= DEFENSIVE_CHOICE_FLAG_THRESHOLDS.perfect) {
+      return QualitativePerformance.Perfect;
+    }
+    if (flags <= DEFENSIVE_CHOICE_FLAG_THRESHOLDS.good) {
+      return QualitativePerformance.Good;
+    }
+    if (flags <= DEFENSIVE_CHOICE_FLAG_THRESHOLDS.ok) {
+      return QualitativePerformance.Ok;
+    }
+    return QualitativePerformance.Fail;
+  }
+}

@@ -3,6 +3,7 @@ import { apolex, Baloop, emallson, Theo } from 'CONTRIBUTORS';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 24), 'Added an "Ardent Defender or Kings?" check: your biggest hits with what was active and ready, flagging Guardian of Ancient Kings left unused, Ardent Defender held over 30 seconds and both stacked on small damage.', Theo),
   change(date(2026, 12, 24), 'Added a Survive section at the top of the Guide: Shield of the Righteous coverage of physical hits (graded at 90% in raid and 95% in Mythic+) with the biggest unmitigated hits charted, and Word of Glory grading for Shining Light procs, high-health casts and missed low-health moments.', Theo),
   change(date(2026, 12, 24), 'Added a survival talent check that lists the defensive talents you skipped and how many top Mythic+ players take them.', Theo),
   change(date(2026, 12, 24), 'Added Divine Shield, Lay on Hands, Blessing of Spellwarding, Blessing of Sacrifice and Holy Bulwark as graded major defensives, fixed Sentinel crediting mitigation outside its window, and added a casts used vs possible panel for every defensive.', Theo),

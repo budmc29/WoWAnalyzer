@@ -3,6 +3,7 @@ import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser'
 import ShieldOfTheRighteousSection from './ShieldOfTheRighteousSection';
 import WordOfGlorySection from './WordOfGlorySection';
 import DefensiveUsageSection from './DefensiveUsageSection';
+import DefensiveChoiceSection from './DefensiveChoiceSection';
 import SurvivalTalentsSection from './SurvivalTalentsSection';
 
 /**
@@ -22,6 +23,7 @@ export default function SurviveSection({
       </p>
       <ShieldOfTheRighteousSection modules={modules} events={events} info={info} />
       <WordOfGlorySection modules={modules} events={events} info={info} />
+      <DefensiveChoiceSection modules={modules} events={events} info={info} />
       <DefensiveUsageSection />
       <SurvivalTalentsSection info={info} />
     </Section>
