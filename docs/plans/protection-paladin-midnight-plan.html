@@ -398,8 +398,8 @@ code{background:#efefef;padding:.1rem .3rem;border-radius:3px;font-size:.88em}a{
 <thead>
 <tr>
 <th></th>
-<th>Raid (Mythic Venomous Abyss)</th>
-<th>M+ (top 50 / top 800 logs)</th>
+<th>Raid (Mythic Venomous Abyss, about 1,300 parses on u.gg)</th>
+<th>M+ (murlok top 50 by rating; mythicstats top 800 logs)</th>
 </tr>
 </thead>
 <tbody><tr>
@@ -408,8 +408,8 @@ code{background:#efefef;padding:.1rem .3rem;border-radius:3px;font-size:.88em}a{
 <td>Lightsmith 93-98%</td>
 </tr>
 <tr>
-<td>Talents every top player takes</td>
-<td>n/a</td>
+<td>Talents all of the top 50 take</td>
+<td>No per-talent data found</td>
 <td>AD, GoAK, Sentinel, Empyrean Authority, Gift of the Golden Val&#39;kyr, Righteous Protector, Bulwark of Righteous Fury, Sanctified Plates, Unbreakable Spirit, Sacrifice, Lay on Hands</td>
 </tr>
 <tr>
@@ -438,6 +438,7 @@ code{background:#efefef;padding:.1rem .3rem;border-radius:3px;font-size:.88em}a{
 <td>Arcanoweave Lining</td>
 </tr>
 </tbody></table>
+<p>Note: these are the <strong>top 50</strong> (murlok) and <strong>top 800 logs</strong> (mythicstats), not just the 10 players in the table above. No source gave builds for those 10 on their own, so the top-10 numbers come from C1.</p>
 <p>Takeaway: the best M+ tanks take <strong>every</strong> major defensive and almost no pure-damage talents. They make up the damage with good play, not with talent points.</p>
 <p><strong>Still missing:</strong></p>
 <ul>
@@ -453,14 +454,17 @@ code{background:#efefef;padding:.1rem .3rem;border-radius:3px;font-size:.88em}a{
 <li>Needs: a WCL API client id and secret. I&#39;ll ask for them through the secret tool when C1 starts. I haven&#39;t fetched or stored anything yet.</li>
 </ul>
 <h2>7. Tank playbook (what the coach teaches)</h2>
+<blockquote>
+<p><strong>Provisional numbers.</strong> The cooldowns and % values below come from Icy Veins and Maxroll (Nov-Dec 2026). They aren&#39;t checked against a log yet: PR #8127 uses 30% DR for AD, and the 12.1.7 AD changes come from one guide. A1/A5 confirm them before the coach grades anyone on them. The usage rules hold either way.</p>
+</blockquote>
 <p><strong>Ardent Defender or Guardian of Ancient Kings?</strong></p>
 <ul>
-<li><strong>AD:</strong> 90s cooldown, 8s, 20% DR, and it heals you to about 12% HP when you&#39;d otherwise die. Since 12.1.7 it also gives +20% max HP and doesn&#39;t end when it saves you.<ul>
+<li><strong>AD (provisional):</strong> 90s cooldown, 8s, 20% DR (#8127 says 30%), and it heals you to about 12% HP when you&#39;d otherwise die. Per Maxroll, since 12.1.7 it also gives +20% max HP and doesn&#39;t end when it saves you.<ul>
 <li>Use it <strong>freely, on cooldown</strong>, for steady damage, trash packs and medium tank hits.</li>
 <li>Using it twice per fight beats holding it once.</li>
 </ul>
 </li>
-<li><strong>GoAK:</strong> 50% DR, 8s, 3 min, two charges with Empyrean Authority.<ul>
+<li><strong>GoAK (provisional):</strong> 50% DR, 8s, 3 min, two charges with Empyrean Authority.<ul>
 <li>Save it for the <strong>known biggest hit or burst window</strong>: the boss&#39;s tank mechanic, a Fortified big pull, a Tyrannical buster.</li>
 <li>Never on a hit AD could handle.</li>
 </ul>
@@ -468,7 +472,7 @@ code{background:#efefef;padding:.1rem .3rem;border-radius:3px;font-size:.88em}a{
 <li><strong>Rule of thumb:</strong> AD for &quot;this is getting heavy&quot;, GoAK for &quot;this will kill me&quot;. Don&#39;t stack them unless the hit kills through either alone. Stagger them so something is always ready.</li>
 <li><strong>Sentinel:</strong> treat it as a third defensive, not just a damage cooldown.</li>
 <li><strong>Lay on Hands:</strong> an emergency heal, usually on someone else.</li>
-<li><strong>Divine Shield:</strong> with Final Stand it&#39;s a group taunt and DR; in M+ it also clears a nasty debuff.</li>
+<li><strong>Divine Shield:</strong> with Final Stand it&#39;s a group taunt and DR (check the 12.1.7 tooltip). It doesn&#39;t count as a personal tank defensive while you need to hold aggro.</li>
 </ul>
 <p><strong>SotR first, always.</strong></p>
 <ul>

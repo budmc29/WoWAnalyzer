@@ -140,15 +140,17 @@ Order: B1, B2, B4, then B3 and B5, then B6 to B8. B1, B2 and B4 reuse existing p
 
 **What the top players run:**
 
-| | Raid (Mythic Venomous Abyss) | M+ (top 50 / top 800 logs) |
+| | Raid (Mythic Venomous Abyss, about 1,300 parses on u.gg) | M+ (murlok top 50 by rating; mythicstats top 800 logs) |
 |---|---|---|
 | Hero tree | Lightsmith about 89-96% | Lightsmith 93-98% |
-| Talents every top player takes | n/a | AD, GoAK, Sentinel, Empyrean Authority, Gift of the Golden Val'kyr, Righteous Protector, Bulwark of Righteous Fury, Sanctified Plates, Unbreakable Spirit, Sacrifice, Lay on Hands |
+| Talents all of the top 50 take | No per-talent data found | AD, GoAK, Sentinel, Empyrean Authority, Gift of the Golden Val'kyr, Righteous Protector, Bulwark of Righteous Fury, Sanctified Plates, Unbreakable Spirit, Sacrifice, Lay on Hands |
 | Near-universal | n/a | Final Stand 49/50, Sanctuary 48, Strength in Adversity 48, Spellwarding 46, Faith's Armor 47 |
 | Skipped | n/a | Blessed Word 2/50, Tyr's Enforcer 2/50, Seal of Charity 0 |
 | Secondary stats | Crit ≈ Haste > Mastery, very little Vers | Crit 31%, Haste 29%, Mastery 29%, **Vers about 4%**, Leech 250-290 |
 | Trinkets | Voracious Heart of Ula'tek 52%, Zul'jin's Guillotine Technique 35% | Twisted Horror's Tendril, Guillotine, Voracious Heart |
 | Embellishment | Arcanoweave Lining 72% | Arcanoweave Lining |
+
+Note: these are the **top 50** (murlok) and **top 800 logs** (mythicstats), not just the 10 players in the table above. No source gave builds for those 10 on their own, so the top-10 numbers come from C1.
 
 Takeaway: the best M+ tanks take **every** major defensive and almost no pure-damage talents. They make up the damage with good play, not with talent points.
 
@@ -165,17 +167,19 @@ Takeaway: the best M+ tanks take **every** major defensive and almost no pure-da
 
 ## 7. Tank playbook (what the coach teaches)
 
+> **Provisional numbers.** The cooldowns and % values below come from Icy Veins and Maxroll (Nov-Dec 2026). They aren't checked against a log yet: PR #8127 uses 30% DR for AD, and the 12.1.7 AD changes come from one guide. A1/A5 confirm them before the coach grades anyone on them. The usage rules hold either way.
+
 **Ardent Defender or Guardian of Ancient Kings?**
-- **AD:** 90s cooldown, 8s, 20% DR, and it heals you to about 12% HP when you'd otherwise die. Since 12.1.7 it also gives +20% max HP and doesn't end when it saves you.
+- **AD (provisional):** 90s cooldown, 8s, 20% DR (#8127 says 30%), and it heals you to about 12% HP when you'd otherwise die. Per Maxroll, since 12.1.7 it also gives +20% max HP and doesn't end when it saves you.
   - Use it **freely, on cooldown**, for steady damage, trash packs and medium tank hits.
   - Using it twice per fight beats holding it once.
-- **GoAK:** 50% DR, 8s, 3 min, two charges with Empyrean Authority.
+- **GoAK (provisional):** 50% DR, 8s, 3 min, two charges with Empyrean Authority.
   - Save it for the **known biggest hit or burst window**: the boss's tank mechanic, a Fortified big pull, a Tyrannical buster.
   - Never on a hit AD could handle.
 - **Rule of thumb:** AD for "this is getting heavy", GoAK for "this will kill me". Don't stack them unless the hit kills through either alone. Stagger them so something is always ready.
 - **Sentinel:** treat it as a third defensive, not just a damage cooldown.
 - **Lay on Hands:** an emergency heal, usually on someone else.
-- **Divine Shield:** with Final Stand it's a group taunt and DR; in M+ it also clears a nasty debuff.
+- **Divine Shield:** with Final Stand it's a group taunt and DR (check the 12.1.7 tooltip). It doesn't count as a personal tank defensive while you need to hold aggro.
 
 **SotR first, always.**
 - Keep Shield of the Righteous up nearly all the time against physical damage.
