@@ -1,0 +1,36 @@
+src/analysis/retail/paladin/protection/guide/ShieldOfTheRighteousSection.tsx
+  s_e8386fadf04941::t_9241680f75ea87 1-13,15-27,29-67,70-130,133-145
+  s_e8386fadf04941::t_7d2ceb7f3cc898 14,28
+  s_e8386fadf04941::t_e4153751e77ff2 68-69,131-132
+src/analysis/retail/paladin/protection/modules/features/ShieldOfTheRighteous.tsx
+  s_e8386fadf04941::t_a6682a8d6bcae2 1,5,9,11-12,14,16-49,57-59,72-74,78,81,85-149,153,155,157-159,170,174,181,190-191
+src/analysis/retail/paladin/protection/modules/features/NoDamageShieldOfTheRighteous.tsx
+  s_e8386fadf04941::t_e23260a8fc8e2d 50-52
+src/analysis/retail/paladin/protection/guide/SurviveSection.tsx
+  s_e8386fadf04941::t_addc5679bbf6a5 3-6,23-24
+  s_e8386fadf04941::t_c5ff2d1c006314 25-26
+src/analysis/retail/paladin/protection/guide/WordOfGlorySection.tsx
+  s_e8386fadf04941::t_483c0d7988c9b7 1-172
+src/analysis/retail/paladin/protection/modules/spells/WordOfGlory.tsx
+  s_e8386fadf04941::t_8792861d902d88 156-159
+  s_e8386fadf04941::t_8b861c778e4ac0 3,5-15,18,22-84,86-95,97,99-100,102-109,119-138,140-143,152-155,160-167,171-172,178,183-196,199-203,209-210,213-293,300-344,347
+  s_e8386fadf04941::t_e4153751e77ff2 173-177
+src/analysis/retail/paladin/protection/CHANGELOG.tsx
+  s_e8386fadf04941::t_b0f9670f0f03d4 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59d0d3a27dfaf1e45b2ab33c33b0039f9c189424",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
