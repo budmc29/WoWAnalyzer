@@ -1,0 +1,41 @@
+src/analysis/retail/paladin/protection/CombatLogParser.ts
+  s_e8386fadf04941::t_a5801d9913b5ac 41-45
+  s_e8386fadf04941::t_d45fd1d3c412f8 90-94
+src/analysis/retail/paladin/protection/modules/core/Defensives/HolyBulwark.tsx
+  s_e8386fadf04941::t_cdad38bb2f328a 1-60
+src/analysis/retail/paladin/protection/modules/core/Defensives/DivineShield.tsx
+  s_e8386fadf04941::t_2bb1eeeee37af9 1-60
+src/analysis/retail/paladin/protection/modules/core/Defensives/Sentinel.tsx
+  s_e8386fadf04941::t_4d14963f138f03 44
+src/analysis/retail/paladin/protection/modules/core/Defensives/LayOnHands.tsx
+  s_e8386fadf04941::t_19ba655c93b916 1-2,4-52,54-80,82-154
+  s_e8386fadf04941::t_60db8a58103720 3,53
+  s_e8386fadf04941::t_09fd13543dd369 81
+src/analysis/retail/paladin/protection/modules/core/Defensives/BlessingOfSacrifice.tsx
+  s_e8386fadf04941::t_7e31bcdfd1987f 1-9,11-64
+  s_e8386fadf04941::t_e9d84cf01ac4b4 10
+src/analysis/retail/paladin/protection/modules/core/Defensives/BlessingOfSpellwarding.tsx
+  s_e8386fadf04941::t_e58e128b09506d 1-48
+src/analysis/retail/paladin/protection/guide/DefensiveUsageSection.tsx
+  s_e8386fadf04941::t_2dd31ebbc388c2 1-55
+src/analysis/retail/paladin/protection/modules/core/Defensives/config.tsx
+  s_e8386fadf04941::t_404fa5a54c7b36 5-9,14-18,24-30
+src/analysis/retail/paladin/protection/CHANGELOG.tsx
+  s_e8386fadf04941::t_d64223278b4332 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "789250e3f841ca48834ed5a1088834700a59e430",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
