@@ -1,0 +1,27 @@
+scripts/benchmarks/prot-paladin.ts
+  s_e8386fadf04941::t_c6958807b46fa1 1-721
+src/analysis/retail/paladin/protection/benchmarks/index.ts
+  s_e8386fadf04941::t_e5fd572f7cf060 1-53
+src/analysis/retail/paladin/protection/benchmarks/types.ts
+  s_e8386fadf04941::t_8aadc7a6057422 1-38
+package.json
+  s_e8386fadf04941::t_4db6732e5456d6 110
+scripts/benchmarks/README.md
+  s_e8386fadf04941::t_cfc277331e34d7 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9dfa2427487157794ed7a24b6fa2a78565fafd04",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
