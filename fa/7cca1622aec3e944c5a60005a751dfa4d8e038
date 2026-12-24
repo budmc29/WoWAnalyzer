@@ -1,0 +1,24 @@
+src/analysis/retail/paladin/protection/modules/features/DeathReview.ts
+  s_e8386fadf04941::t_7ca9fcbf6cc816 63,132-136,154,156-157,159-160,179,203,215-218,223,242-252
+  s_e8386fadf04941::t_d69a98deb92871 228-229
+src/analysis/retail/paladin/protection/guide/DefensiveUsageSection.tsx
+  s_e8386fadf04941::t_7424bdc6de5985 149-151
+src/analysis/retail/paladin/protection/modules/features/DefensivesPerPull.ts
+  s_e8386fadf04941::t_7424bdc6de5985 60-64,140,152-158,172-177,205,210-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa7cca1622aec3e944c5a60005a751dfa4d8e038",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
