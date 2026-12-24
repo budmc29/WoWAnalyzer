@@ -3,6 +3,7 @@ import { apolex, Baloop, emallson, Theo } from 'CONTRIBUTORS';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 24), 'Added Divine Shield, Lay on Hands, Blessing of Spellwarding, Blessing of Sacrifice and Holy Bulwark as graded major defensives, fixed Sentinel crediting mitigation outside its window, and added a casts used vs possible panel for every defensive.', Theo),
   change(date(2026, 12, 24), 'Added a Lightsmith rotation check: Holy Armaments alternation between Sacred Weapon and Holy Bulwark, Blessing of the Forge, Blessed Assurance and Blessed Hammer charge rules, based on the Maxroll and Method 12.1.7 guides.', Theo),
   change(date(2026, 12, 24), 'Marked the spec as partially maintained for patch 12.1.7, rewrote the description and added a "How to survive" playbook covering Shield of the Righteous, Ardent Defender vs Guardian of Ancient Kings, Word of Glory and raid vs Mythic+ play.', Theo),
   change(date(2026, 12, 24), 'Fixed Ardent Defender and Guardian of Ancient Kings crediting mitigation outside their buff windows, made Guardian of Ancient Kings track both the Kings and Glyph of the Queen variants, and reworked Consecration to credit only the 5% damage reduction from Sanctuary instead of all armor mitigation (it no longer grants armor in Midnight).', Baloop),

@@ -38,6 +38,11 @@ import GuardianOfAncientKings from './modules/core/Defensives/GuardianOfAncientK
 import ArdentDefender from './modules/core/Defensives/ArdentDefender';
 import Sentinel from './modules/core/Defensives/Sentinel';
 import ConsecrationDefensives from './modules/core/Defensives/ConsecrationDefensives';
+import DivineShield from './modules/core/Defensives/DivineShield';
+import LayOnHands from './modules/core/Defensives/LayOnHands';
+import BlessingOfSpellwarding from './modules/core/Defensives/BlessingOfSpellwarding';
+import BlessingOfSacrifice from './modules/core/Defensives/BlessingOfSacrifice';
+import HolyBulwark from './modules/core/Defensives/HolyBulwark';
 import Guide from './Guide';
 import DefensiveBuffs from './modules/core/Defensives/Defensivebuffs';
 import Valiance from './modules/talents/Valiance';
@@ -82,6 +87,11 @@ class CombatLogParser extends CoreCombatLogParser {
     ardentDefender: ArdentDefender,
     sentinel: Sentinel,
     consecrationDefensives: ConsecrationDefensives,
+    divineShield: DivineShield,
+    layOnHands: LayOnHands,
+    blessingOfSpellwarding: BlessingOfSpellwarding,
+    blessingOfSacrifice: BlessingOfSacrifice,
+    holyBulwark: HolyBulwark,
 
     // Talents
     giftOfTheGoldenValkyr: GiftOfTheGoldenValkyr,

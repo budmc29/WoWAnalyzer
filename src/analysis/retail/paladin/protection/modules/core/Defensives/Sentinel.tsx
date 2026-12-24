@@ -41,7 +41,7 @@ export default class Sentinel extends MajorDefensiveBuff {
   }
 
   private recordDamage(event: DamageEvent) {
-    if (!this.defensiveActive || event.sourceIsFriendly) {
+    if (!this.defensiveActive(event) || event.sourceIsFriendly) {
       return;
     }
     this.recordMitigation({
