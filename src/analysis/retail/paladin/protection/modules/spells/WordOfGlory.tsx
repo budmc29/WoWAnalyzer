@@ -90,11 +90,14 @@ export interface LowHpMoment {
   availableAt?: number;
   /** Total time (ms) Word of Glory was castable during the dip. */
   availableMs: number;
+  /** Longest single unbroken stretch (ms) Word of Glory was castable during the dip. */
+  longestAvailableMs: number;
   /** A Word of Glory was cast during the dip. */
   used: boolean;
   /**
-   * There was time to react: WoG was castable for at least WOG_LOW_HP_REACTION_MS, or, if it never
-   * was, the dip itself lasted that long.
+   * There was time to react: WoG was castable for at least WOG_LOW_HP_REACTION_MS in one unbroken
+   * stretch, or, if it never was, the dip itself lasted that long. Separate short stretches do not
+   * add up: none of them gave you time to react.
    */
   reactable: boolean;
 }
@@ -375,6 +378,7 @@ export default class WordOfGlory extends Analyzer {
         lowestHp: hp,
         available: false,
         availableMs: 0,
+        longestAvailableMs: 0,
         used: false,
         reactable: false,
       };
@@ -404,9 +408,19 @@ export default class WordOfGlory extends Analyzer {
       }
       this.availableFrom ??= timestamp;
     } else if (this.availableFrom !== undefined) {
-      moment.availableMs += timestamp - this.availableFrom;
-      this.availableFrom = undefined;
+      this.closeAvailableStretch(moment, timestamp);
     }
+  }
+
+  /** Ends the current castable stretch at `end`, adding it to the total and the longest. */
+  private closeAvailableStretch(moment: LowHpMoment, end: number) {
+    if (this.availableFrom === undefined) {
+      return;
+    }
+    const stretch = end - this.availableFrom;
+    moment.availableMs += stretch;
+    moment.longestAvailableMs = Math.max(moment.longestAvailableMs, stretch);
+    this.availableFrom = undefined;
   }
 
   private closeLowHp(event: { timestamp: number }) {
@@ -415,12 +429,9 @@ export default class WordOfGlory extends Analyzer {
       return;
     }
     moment.end = event.timestamp;
-    if (this.availableFrom !== undefined) {
-      moment.availableMs += moment.end - this.availableFrom;
-      this.availableFrom = undefined;
-    }
+    this.closeAvailableStretch(moment, moment.end);
     moment.reactable = moment.available
-      ? moment.availableMs >= WOG_LOW_HP_REACTION_MS
+      ? moment.longestAvailableMs >= WOG_LOW_HP_REACTION_MS
       : moment.end - moment.start >= WOG_LOW_HP_REACTION_MS;
     this.lowHpMoments.push(moment);
     this.currentLowHp = undefined;

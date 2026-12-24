@@ -3,7 +3,10 @@ import { GuideProps, Section, SubSection } from 'interface/guide';
 import { RoundedPanel, SideBySidePanels } from 'interface/guide/components/GuideDivs';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
 import { check } from '../modules/core/AplCheck';
-import { AD_HELD_THRESHOLD_MS } from '../modules/features/DefensiveChoice';
+import {
+  AD_HELD_THRESHOLD_MS,
+  DEFENSIVE_CHOICE_FLAG_THRESHOLDS,
+} from '../modules/features/DefensiveChoice';
 import {
   SOTR_BUFF_DURATION_MS,
   SOTR_MAX_BUFF_DURATION_MS,
@@ -43,9 +46,13 @@ function gatherMetrics(
       if (!deaths) {
         return undefined;
       }
+      const avoidable = deaths.filter((death) => death.verdict === 'avoidable');
       return {
         total: deaths.length,
-        avoidable: deaths.filter((death) => death.verdict === 'avoidable').length,
+        avoidable: avoidable.length,
+        avoidableWithButtonReady: avoidable.filter(
+          (death) => death.readyDefensives.length > 0 || death.wogAvailable,
+        ).length,
       };
     }),
     wogMissedLowHp: safe(() => {
@@ -65,6 +72,7 @@ function gatherMetrics(
         return undefined;
       }
       return {
+        flagAllowance: DEFENSIVE_CHOICE_FLAG_THRESHOLDS.good,
         goakMissed: choice.hasGoak ? choice.goakMissedHits.length : 0,
         adHeld: choice.hasAd ? choice.adHeldWindows.length : 0,
         adHeldSec: AD_HELD_THRESHOLD_MS / 1000,
@@ -170,7 +178,7 @@ export default function ImprovementPlanSection(props: Props) {
     <Section title="Your improvement plan">
       <p>
         Work on one or two things at a time. Fix the top items first, then come back for the next
-        ones. Survival comes before damage.
+        ones. Survival weighs more than damage.
       </p>
       {plan.evaluated === 0 ? (
         <p>There is not enough data in this fight to build a plan.</p>
@@ -197,7 +205,7 @@ export default function ImprovementPlanSection(props: Props) {
               <ul>
                 {plan.nextUp.map((item) => (
                   <li key={item.id}>
-                    <strong>{item.what}</strong> {item.why}
+                    <strong>{item.what}</strong> {item.why} <strong>Next pull:</strong> {item.drill}
                   </li>
                 ))}
               </ul>

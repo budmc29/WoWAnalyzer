@@ -43,7 +43,8 @@ export interface BigHit extends TrackedDamage {
   verdict: string;
   verdictKind: HitVerdictKind;
   /**
-   * Neither AD nor GoAK was up or ready because both had been stacked on smaller damage before.
+   * Nothing major (AD, GoAK or Sentinel) was up, and neither AD nor GoAK was ready, because both
+   * had been stacked on smaller damage before.
    * A hit with GoAK (or AD) still ready is not blamed on the stack.
    */
   afterWastedStack: boolean;
@@ -239,11 +240,12 @@ export default class DefensiveChoice extends Analyzer {
         return;
       }
 
-      const neitherUp = !hit.adActive && !hit.goakActive;
+      // Same coverage rule as the verdict: AD, GoAK or Sentinel up means the hit was covered.
+      const nothingMajorUp = !hit.adActive && !hit.goakActive && !hit.sentinelActive;
       // Only blame the earlier stack when it actually left you with nothing: if GoAK or AD was
       // ready, the hit is a "ready but not pressed" miss and is charged once, as that.
       const neitherReady = !hit.goakReady && !hit.adReady;
-      const afterWastedStack = neitherUp && neitherReady && pendingStacks.length > 0;
+      const afterWastedStack = nothingMajorUp && neitherReady && pendingStacks.length > 0;
       const bigHit: BigHit = { ...hit, afterWastedStack, ...this.verdict(hit, afterWastedStack) };
       if (afterWastedStack) {
         pendingStacks.forEach((wasted) =>
@@ -252,7 +254,6 @@ export default class DefensiveChoice extends Analyzer {
       }
       // A big hit settles any earlier stacks: either it was covered or it was flagged above.
       pendingStacks.length = 0;
-      const nothingMajorUp = !hit.adActive && !hit.goakActive && !hit.sentinelActive;
       if (hit.knownTankHit && nothingMajorUp) {
         this.knownTankHitsNothingUp.push(bigHit);
       }

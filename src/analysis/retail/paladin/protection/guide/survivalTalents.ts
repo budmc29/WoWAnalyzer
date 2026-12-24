@@ -18,6 +18,10 @@ import CONFIG from '../CONFIG';
  * The generated TALENTS data has no tooltips, and Wowhead does not show tooltip text for
  * the Midnight versions, so we do not invent percentages.
  *
+ * Talents most top players take for damage only are left out, even at 50/50. Bulwark of
+ * Righteous Fury raises Shield of the Righteous damage and gives no mitigation, so it is not
+ * listed: the Guide and the improvement plan must never ask you to take it back for survival.
+ *
  * Patch gating: data is keyed by `major.minor.patch`. `getSurvivalTalents()` returns the
  * entry whose `major.minor` matches the spec's `patchCompatibility`; if none matches it
  * falls back to the newest entry and flags it as `outdated` so the UI can say so.
@@ -72,13 +76,6 @@ const SURVIVAL_TALENTS_12_1_7: SurvivalTalent[] = [
     survival:
       'Halves the cooldown of Avenging Wrath or Sentinel, but each cast lasts a shorter time.',
     value: 'Wings every 60 sec instead of 120 sec, for 12 sec instead of 20 sec',
-    takenBy: 50,
-  },
-  {
-    talent: TALENTS.BULWARK_OF_RIGHTEOUS_FURY_TALENT,
-    survival:
-      'Avenger’s Shield hits raise the damage of your next Shield of the Righteous. It adds damage, not mitigation.',
-    value: 'More Shield of the Righteous damage in packs, no extra damage reduction',
     takenBy: 50,
   },
   {

@@ -5,9 +5,11 @@
  * Scoring:
  * - Each metric that misses its target gets a severity from 0 to 1: how far it is from the target,
  *   divided by a per-metric scale (the distance at which it counts as fully off track).
- * - Items are ranked by severity, rounded to one decimal so near-equal scores tie, then by a fixed
- *   priority: survival > mitigation habits > talents > rotation, then by the order listed below.
- * - Rotation always comes last, after every survival, mitigation and talent item that misses.
+ * - Severity is then weighted by category (see CATEGORY_WEIGHT), so survival tends to lead but a
+ *   big rotation miss can still outrank a tiny mitigation one.
+ * - Items are ranked by weighted severity, rounded to one decimal so near-equal scores tie, then
+ *   by a fixed priority: survival > mitigation habits > talents > rotation, then by the order
+ *   listed below.
  * - The top 2 are "Work on now", the next 2 are "Next up". Metrics on target are left out.
  */
 
@@ -18,6 +20,19 @@ export const CATEGORY_PRIORITY: Record<FocusCategory, number> = {
   mitigation: 1,
   talents: 2,
   rotation: 3,
+};
+
+/**
+ * Weight applied to severity before ranking. Survival 1.0: a death or a missed save costs the
+ * pull. Mitigation 0.9: habits that keep you out of danger. Talents 0.7: a fix before the next
+ * pull, not during it. Rotation 0.6: damage matters, but only once you stay alive. A severity 1
+ * rotation miss (0.6) still beats a severity 0.5 mitigation miss (0.45).
+ */
+export const CATEGORY_WEIGHT: Record<FocusCategory, number> = {
+  survival: 1,
+  mitigation: 0.9,
+  talents: 0.7,
+  rotation: 0.6,
 };
 
 export const CATEGORY_LABELS: Record<FocusCategory, string> = {
@@ -54,12 +69,20 @@ const SCALE = {
 
 export interface ImprovementMetrics {
   isMythicPlus: boolean;
-  /** Deaths of the selected player and how many the death review judged avoidable. */
-  deaths?: { avoidable: number; total: number };
+  /**
+   * Deaths of the selected player, how many the death review judged avoidable, and how many of
+   * those had a defensive or Word of Glory ready when you died.
+   */
+  deaths?: { avoidable: number; total: number; avoidableWithButtonReady: number };
   /** Reactable low-HP dips with Word of Glory ready but unused, vs the highest count still on target. */
   wogMissedLowHp?: { missed: number; target: number; lowHpPercent: number };
-  /** "Ardent Defender or Kings?" flags. `knownUncovered` is only set when the boss lists tank hits. */
+  /**
+   * "Ardent Defender or Kings?" flags. `knownUncovered` is only set when the boss lists tank hits.
+   * `flagAllowance` is the most flags, summed across all four, that still grade Good: at or
+   * below it, none of them is coached.
+   */
   defensiveChoice?: {
+    flagAllowance: number;
     goakMissed: number;
     adHeld: number;
     adHeldSec: number;
@@ -117,15 +140,21 @@ function candidates(m: ImprovementMetrics): Candidate[] {
 
   // Survival
   if (m.deaths && m.deaths.total > 0) {
-    const { avoidable, total } = m.deaths;
+    const { avoidable, total, avoidableWithButtonReady } = m.deaths;
+    const readyNote =
+      avoidableWithButtonReady > 0
+        ? ` In ${avoidableWithButtonReady} of them a defensive or Word of Glory was ready.`
+        : '';
     items.push({
       id: 'avoidable-deaths',
       category: 'survival',
       severity: severityOf(avoidable, SCALE.deaths),
       what: 'Stop the avoidable deaths.',
-      why: `${avoidable} of your ${total} ${plural(total, 'death', 'deaths')} had a defensive or Word of Glory ready. Target: 0.`,
+      why: `The death review marked ${avoidable} of your ${total} ${plural(total, 'death', 'deaths')} as avoidable.${readyNote} Target: 0.`,
       drill:
-        'Next pull, press a defensive or Word of Glory as soon as you drop below half health. Do not wait for the healer.',
+        avoidableWithButtonReady > 0
+          ? 'Next pull, press a defensive or Word of Glory as soon as you drop below half health. Do not wait for the healer.'
+          : 'Read the reason for each death in the Deaths section. Next pull, plan a defensive so one is up when that damage comes.',
     });
   }
   if (m.wogMissedLowHp) {
@@ -139,12 +168,23 @@ function candidates(m: ImprovementMetrics): Candidate[] {
       drill: `Next pull, treat ${lowHpPercent}% health as a trigger: with 3 Holy Power or a free proc, press Word of Glory on yourself.`,
     });
   }
+  // One allowance across every "Ardent Defender or Kings?" flag, matching its Good grade: a single
+  // flag of any kind is not coached, two flags of any kinds are.
+  const defensiveFlagsOk =
+    m.defensiveChoice !== undefined &&
+    m.defensiveChoice.goakMissed +
+      m.defensiveChoice.adHeld +
+      m.defensiveChoice.wastedStacks +
+      (m.defensiveChoice.knownUncovered ?? 0) <=
+      m.defensiveChoice.flagAllowance;
+  const flagSeverity = (count: number, scale: number) =>
+    defensiveFlagsOk ? 0 : severityOf(count, scale);
   if (m.defensiveChoice) {
     const { goakMissed, knownUncovered } = m.defensiveChoice;
     items.push({
       id: 'goak-missed',
       category: 'survival',
-      severity: severityOf(goakMissed, SCALE.goakMissed),
+      severity: flagSeverity(goakMissed, SCALE.goakMissed),
       what: 'Press Guardian of Ancient Kings for the biggest hits.',
       why: `${goakMissed} big ${plural(goakMissed, 'hit', 'hits')} landed with Guardian of Ancient Kings ready and nothing up. Target: 0.`,
       drill:
@@ -154,7 +194,7 @@ function candidates(m: ImprovementMetrics): Candidate[] {
       items.push({
         id: 'known-tank-hits',
         category: 'survival',
-        severity: severityOf(knownUncovered, SCALE.knownUncovered),
+        severity: flagSeverity(knownUncovered, SCALE.knownUncovered),
         what: 'Cover every boss tank hit with a major defensive.',
         why: `${knownUncovered} of the boss's tank ${plural(knownUncovered, 'hit', 'hits')} landed with no major defensive up. Target: 0.`,
         drill:
@@ -218,7 +258,7 @@ function candidates(m: ImprovementMetrics): Candidate[] {
     items.push({
       id: 'ad-held',
       category: 'mitigation',
-      severity: severityOf(adHeld, SCALE.adHeld),
+      severity: flagSeverity(adHeld, SCALE.adHeld),
       what: 'Use Ardent Defender on cooldown.',
       why: `Ardent Defender sat ready for more than ${adHeldSec} sec while you took damage ${adHeld} ${plural(adHeld, 'time', 'times')}. Target: 0.`,
       drill:
@@ -227,7 +267,7 @@ function candidates(m: ImprovementMetrics): Candidate[] {
     items.push({
       id: 'wasted-stacks',
       category: 'mitigation',
-      severity: severityOf(wastedStacks, SCALE.wastedStacks),
+      severity: flagSeverity(wastedStacks, SCALE.wastedStacks),
       what: 'Do not stack Ardent Defender and Guardian of Ancient Kings on small damage.',
       why: `You stacked both ${wastedStacks} ${plural(wastedStacks, 'time', 'times')} and then took a big hit with neither ready. Target: 0.`,
       drill: 'Press one major defensive at a time. Keep the other for the next big hit.',
@@ -282,14 +322,12 @@ function stretchGoal(m: ImprovementMetrics): string {
 export function buildImprovementPlan(metrics: ImprovementMetrics): ImprovementPlan {
   const order = (item: Candidate, all: Candidate[]) => all.indexOf(item);
   const all = candidates(metrics);
+  const weighted = (item: Candidate) =>
+    Math.round(item.severity * CATEGORY_WEIGHT[item.category] * 10);
   const ranked = all
     .filter((item) => item.severity > 0)
     .sort((a, b) => {
-      const rotationLast = Number(a.category === 'rotation') - Number(b.category === 'rotation');
-      if (rotationLast !== 0) {
-        return rotationLast;
-      }
-      const bySeverity = Math.round(b.severity * 10) - Math.round(a.severity * 10);
+      const bySeverity = weighted(b) - weighted(a);
       if (bySeverity !== 0) {
         return bySeverity;
       }
