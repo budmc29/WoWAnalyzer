@@ -1,0 +1,30 @@
+src/analysis/retail/paladin/protection/modules/talents/GrandCrusader.tsx
+  s_e8386fadf04941::t_107a05aabfc7a2 12,158-160
+src/analysis/retail/paladin/protection/modules/core/AplCheck.tsx
+  s_e8386fadf04941::t_cd01567651e370 3,13,20,36-42,46,49-50,52-55,64-65,72-73,84,89-93,113
+src/analysis/retail/paladin/protection/modules/core/Defensives/ArdentDefender.tsx
+  s_e8386fadf04941::t_8d97d619ed88e3 21-23,48-50
+  s_e8386fadf04941::t_107a05aabfc7a2 1,15-20,24-25,39,46-47
+src/parser/shared/metrics/apl/conditions/buffStacks.tsx
+  s_e8386fadf04941::t_cde4c079b3a479 66-68
+  s_e8386fadf04941::t_c1ef99fbd4a8bc 8-36,39,43,45,50,55,61-65
+  s_e8386fadf04941::t_3cf6903adae5b3 69
+src/analysis/retail/paladin/protection/CHANGELOG.tsx
+  s_e8386fadf04941::t_71b3d46049cd3f 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58220fd65eb48976b3ab8195d32021074d54897d",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
