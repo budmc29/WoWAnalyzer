@@ -1,4 +1,5 @@
 import { isMythicPlus } from 'common/isMythicPlus';
+import MAGIC_SCHOOLS from 'game/MAGIC_SCHOOLS';
 import Analyzer, { Options } from 'parser/core/Analyzer';
 import type { BenchmarkContext } from 'analysis/retail/paladin/protection/benchmarks';
 
@@ -15,12 +16,16 @@ export default class ContentMode extends Analyzer {
    * Empty in M+ and on bosses that define none.
    */
   readonly knownTankHitIds: ReadonlySet<number>;
+  private readonly physicalTankHitIds: ReadonlySet<number>;
+  private readonly magicalTankHitIds: ReadonlySet<number>;
 
   constructor(options: Options) {
     super(options);
     this.isMythicPlus = isMythicPlus(this.owner.fight);
     const checks = this.isMythicPlus ? undefined : this.owner.boss?.fight.softMitigationChecks;
-    this.knownTankHitIds = new Set([...(checks?.physical ?? []), ...(checks?.magical ?? [])]);
+    this.physicalTankHitIds = new Set(checks?.physical ?? []);
+    this.magicalTankHitIds = new Set(checks?.magical ?? []);
+    this.knownTankHitIds = new Set([...this.physicalTankHitIds, ...this.magicalTankHitIds]);
   }
 
   get isRaid() {
@@ -37,7 +42,13 @@ export default class ContentMode extends Analyzer {
     return this.isMythicPlus ? 'mplus' : 'raid';
   }
 
-  isKnownTankHit(spellId: number) {
-    return this.knownTankHitIds.has(spellId);
+  /**
+   * Same rule as the core MitigationCheck: a physical-school hit must be on the physical list,
+   * any other school on the magical list.
+   */
+  isKnownTankHit(spellId: number, school: number) {
+    return school === MAGIC_SCHOOLS.ids.PHYSICAL
+      ? this.physicalTankHitIds.has(spellId)
+      : this.magicalTankHitIds.has(spellId);
   }
 }

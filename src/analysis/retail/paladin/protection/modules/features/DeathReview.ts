@@ -9,6 +9,7 @@ import DEFENSIVE_BUFFS from 'parser/shared/modules/DEFENSIVE_BUFFS';
 import DeathRecapTracker from 'parser/shared/modules/DeathRecapTracker';
 import SpellUsable from 'parser/shared/modules/SpellUsable';
 import { HolyPowerTracker } from 'analysis/retail/paladin/shared';
+import { getLayOnHandsSpell } from 'analysis/retail/paladin/shared/constants';
 import ContentMode from './ContentMode';
 
 /** How far back from the death we look at damage taken. */
@@ -152,7 +153,11 @@ class DeathReview extends Analyzer {
 
   constructor(options: Options) {
     super(options);
-    this.trackedMajors = MAJOR_DEFENSIVES.filter(
+    // With Empyreal Ward, Lay on Hands is cast (and goes on cooldown) as a different spell id.
+    const layOnHandsId = getLayOnHandsSpell(this.selectedCombatant).id;
+    this.trackedMajors = MAJOR_DEFENSIVES.map((major) =>
+      major.id === TALENTS.LAY_ON_HANDS_TALENT.id ? { ...major, id: layOnHandsId } : major,
+    ).filter(
       ({ id, talent }) =>
         this.abilities.getAbility(id) !== undefined &&
         (!talent || this.selectedCombatant.hasTalent(talent)),
@@ -183,6 +188,7 @@ class DeathReview extends Analyzer {
       .map(({ id }) => id);
     const wogAvailable =
       this.selectedCombatant.hasBuff(SPELLS.SHINING_LIGHT.id) ||
+      this.selectedCombatant.hasBuff(SPELLS.DIVINE_PURPOSE_BUFF.id) ||
       this.holyPowerTracker.current >= WOG_HOLY_POWER_COST;
     return {
       activeDefensives,
@@ -251,7 +257,7 @@ class DeathReview extends Analyzer {
     const magicShare = totalDamage > 0 ? magicDamage / totalDamage : 0;
     const readyDefensives = snapshot.readyDefensives.filter(
       (id) =>
-        !MAJOR_DEFENSIVES.find((m) => m.id === id)?.magicOnly ||
+        !this.trackedMajors.find((m) => m.id === id)?.magicOnly ||
         magicShare >= SPELLWARDING_MIN_MAGIC_SHARE,
     );
 
@@ -351,6 +357,7 @@ const SPELL_NAMES: Record<number, string> = {
   [TALENTS.SENTINEL_TALENT.id]: TALENTS.SENTINEL_TALENT.name,
   [SPELLS.DIVINE_SHIELD.id]: SPELLS.DIVINE_SHIELD.name,
   [TALENTS.LAY_ON_HANDS_TALENT.id]: TALENTS.LAY_ON_HANDS_TALENT.name,
+  [SPELLS.LAY_ON_HANDS_EMPYREAL_WARD.id]: SPELLS.LAY_ON_HANDS_EMPYREAL_WARD.name,
   [TALENTS.BLESSING_OF_SPELLWARDING_TALENT.id]: TALENTS.BLESSING_OF_SPELLWARDING_TALENT.name,
 };
 

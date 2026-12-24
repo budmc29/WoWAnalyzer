@@ -27,11 +27,16 @@ const OUTPUT_DIR = './src/analysis/retail/paladin/protection/benchmarks';
 const SHIELD_OF_THE_RIGHTEOUS_BUFF = 132403;
 const ARDENT_DEFENDER = 31850;
 const GUARDIAN_OF_ANCIENT_KINGS = 86659;
+/** Guardian of Ancient Kings cast id when Queens replaces Kings; counted with Kings, as in the Guide. */
+const GUARDIAN_OF_ANCIENT_KINGS_QUEEN = 212641;
 const WORD_OF_GLORY = 85673;
 
 const PHYSICAL_SCHOOL = 1;
 const MELEE_ABILITY_ID = 1;
+/** Same as WOG_HIGH_HP_THRESHOLD in modules/spells/WordOfGlory.tsx: pre-heal HP at or above this. */
 const WOG_HIGH_HP_THRESHOLD = 0.7;
+/** Same as WordOfGlory.tsx: a cast and its heal land within this window. */
+const WOG_SAME_CAST_WINDOW_MS = 100;
 
 const DIFFICULTY_MYTHIC = 5;
 const DIFFICULTY_MYTHIC_PLUS = 10;
@@ -483,7 +488,7 @@ async function computeFightMetrics(
     return null;
   }
 
-  const [damageTaken, sotrBuffs, casts, deaths] = await Promise.all([
+  const [damageTaken, sotrBuffs, casts, deaths, wogHeals] = await Promise.all([
     fetchEvents(query, code, fightID, startTime, endTime, 'DamageTaken', actor.id),
     fetchEvents(
       query,
@@ -497,6 +502,7 @@ async function computeFightMetrics(
     ),
     fetchEvents(query, code, fightID, startTime, endTime, 'Casts', actor.id),
     fetchEvents(query, code, fightID, startTime, endTime, 'Deaths'),
+    fetchEvents(query, code, fightID, startTime, endTime, 'Healing', actor.id, WORD_OF_GLORY),
   ]);
 
   const hits = damageTaken.filter(
@@ -504,10 +510,12 @@ async function computeFightMetrics(
   );
 
   // SotR coverage: direct (non-tick) physical hits only, since armor does not reduce bleeds.
+  // Zero-damage hits (dodges, parries, misses) are skipped, as in the Guide.
   const sotrIntervals = buffIntervals(sotrBuffs, actor.id, startTime, endTime);
   const physicalHits = hits.filter(
     (event) =>
       !event.tick &&
+      (event.amount ?? 0) + (event.absorbed ?? 0) > 0 &&
       event.abilityGameID !== undefined &&
       physicalAbilities.has(event.abilityGameID),
   );
@@ -517,11 +525,24 @@ async function computeFightMetrics(
   const castsOf = (spellId: number) =>
     playerCasts.filter((event) => event.abilityGameID === spellId);
   const wogCasts = castsOf(WORD_OF_GLORY);
-  const wogWithHp = wogCasts.filter(
-    (event) => event.hitPoints !== undefined && event.maxHitPoints && event.maxHitPoints > 0,
+  // High-HP share, as in WordOfGlory.tsx: self-heals paired with a cast (procs without a cast and
+  // heals on allies are left out), graded on health before the heal landed.
+  const wogSelfHeals = wogHeals.filter(
+    (event) =>
+      event.type === 'heal' &&
+      event.sourceID === actor.id &&
+      event.targetID === actor.id &&
+      event.hitPoints !== undefined &&
+      event.maxHitPoints !== undefined &&
+      event.maxHitPoints > 0 &&
+      wogCasts.some(
+        (cast) => Math.abs(cast.timestamp - event.timestamp) <= WOG_SAME_CAST_WINDOW_MS,
+      ),
   );
-  const wogHighHp = wogWithHp.filter(
-    (event) => event.hitPoints! / event.maxHitPoints! > WOG_HIGH_HP_THRESHOLD,
+  const wogHighHp = wogSelfHeals.filter(
+    (event) =>
+      Math.min(1, (event.hitPoints! - (event.amount ?? 0)) / event.maxHitPoints!) >=
+      WOG_HIGH_HP_THRESHOLD,
   );
 
   const totalDamage = hits.reduce(
@@ -531,7 +552,12 @@ async function computeFightMetrics(
 
   const metrics: BenchmarkMedians = {
     adCpm: round(castsOf(ARDENT_DEFENDER).length / durationMinutes, 3),
-    goakCpm: round(castsOf(GUARDIAN_OF_ANCIENT_KINGS).length / durationMinutes, 3),
+    goakCpm: round(
+      (castsOf(GUARDIAN_OF_ANCIENT_KINGS).length +
+        castsOf(GUARDIAN_OF_ANCIENT_KINGS_QUEEN).length) /
+        durationMinutes,
+      3,
+    ),
     wogCpm: round(wogCasts.length / durationMinutes, 3),
     dtps: round(totalDamage / (durationMinutes * 60), 0),
     deaths: deaths.filter((event) => event.type === 'death' && event.targetID === actor.id).length,
@@ -539,8 +565,8 @@ async function computeFightMetrics(
   if (physicalHits.length > 0) {
     metrics.sotrCoverage = round((coveredHits.length / physicalHits.length) * 100, 1);
   }
-  if (wogWithHp.length > 0) {
-    metrics.wogAbove70Pct = round((wogHighHp.length / wogWithHp.length) * 100, 1);
+  if (wogSelfHeals.length > 0) {
+    metrics.wogAbove70Pct = round((wogHighHp.length / wogSelfHeals.length) * 100, 1);
   }
   return metrics;
 }

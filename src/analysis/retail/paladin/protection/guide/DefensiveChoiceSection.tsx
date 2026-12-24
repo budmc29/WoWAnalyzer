@@ -86,7 +86,7 @@ export default function DefensiveChoiceSection({
                 <>
                   {' '}
                   Hits marked <em>known tank hit</em> are this boss's listed tank busters: taking
-                  one with nothing up always counts against you.
+                  one with nothing up always counts against you, however big or small it was.
                 </>
               )}
             </p>
@@ -108,7 +108,7 @@ export default function DefensiveChoiceSection({
             {choice.hasKnownTankHits && (
               <>
                 , <strong>{choice.knownTankHitsUncovered.length}</strong> other known tank hits with
-                nothing up
+                nothing major up
               </>
             )}
             .
@@ -136,6 +136,21 @@ export default function DefensiveChoiceSection({
                       `${time(stack.start)} (next big hit ${time(stack.nextBigHit.timestamp)} with neither up)`,
                   )
                   .join(', ')}
+              </small>
+            </p>
+          )}
+          {choice.knownTankHitsUncovered.length > 0 && (
+            <p>
+              <small>
+                Known tank hits with nothing major up:{' '}
+                {choice.knownTankHitsUncovered.map((hit, idx) => (
+                  <span key={`${hit.timestamp}-${hit.ability.guid}`}>
+                    {idx > 0 && ', '}
+                    {time(hit.timestamp)}{' '}
+                    <SpellLink spell={abilityToSpell(hit.ability)}>{hit.ability.name}</SpellLink> (
+                    {formatNumber(hit.amount)})
+                  </span>
+                ))}
               </small>
             </p>
           )}

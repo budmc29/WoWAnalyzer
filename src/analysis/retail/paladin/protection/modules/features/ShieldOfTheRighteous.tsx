@@ -3,7 +3,12 @@ import SPELLS from 'common/SPELLS';
 import { SpellIcon } from 'interface';
 import { TrackedHit } from 'interface/guide/components/DamageTakenPointChart';
 import Analyzer, { SELECTED_PLAYER, Options } from 'parser/core/Analyzer';
-import Events, { DamageEvent } from 'parser/core/Events';
+import Events, {
+  ApplyBuffEvent,
+  DamageEvent,
+  RefreshBuffEvent,
+  RemoveBuffEvent,
+} from 'parser/core/Events';
 import { ThresholdStyle } from 'parser/core/ParseResults';
 import { isArmorMitigated } from 'parser/retail/modules/isArmorMitigated';
 import Enemies from 'parser/shared/modules/Enemies';
@@ -38,6 +43,11 @@ export const SOTR_UNMITIGATED_MYTHIC_PLUS: UnmitigatedHitThresholds = {
   ok: 0.15,
 };
 
+/** Each Shield of the Righteous cast adds this much buff duration. */
+export const SOTR_BUFF_DURATION_MS = 4500;
+/** Recasting extends the buff, but never past this much remaining (3x the base duration). */
+export const SOTR_MAX_BUFF_DURATION_MS = 3 * SOTR_BUFF_DURATION_MS;
+
 /** How many of the biggest unmitigated hits to call out by name. */
 export const SOTR_BIGGEST_HITS_SHOWN = 5;
 
@@ -64,10 +74,49 @@ class ShieldOfTheRighteous extends Analyzer {
   totalDamageTaken = 0;
   sotrDamageTaken = 0;
 
+  /** Buff time lost by recasting with more than the cap minus one cast's worth remaining. */
+  clippedMs = 0;
+  /** Refreshes that clipped some buff time. */
+  clippedCasts = 0;
+  /** When the buff is expected to run out, from its own apply and refresh events. */
+  private buffEnd?: number;
+
   constructor(options: Options) {
     super(options);
     // M+ doesn't have a boss prop
     this.addEventListener(Events.damage.to(SELECTED_PLAYER), this.trackHits);
+    const buff = SPELLS.SHIELD_OF_THE_RIGHTEOUS_BUFF;
+    this.addEventListener(Events.applybuff.spell(buff).to(SELECTED_PLAYER), this.onBuffApply);
+    this.addEventListener(Events.refreshbuff.spell(buff).to(SELECTED_PLAYER), this.onBuffRefresh);
+    this.addEventListener(Events.removebuff.spell(buff).to(SELECTED_PLAYER), this.onBuffRemove);
+  }
+
+  private onBuffApply(event: ApplyBuffEvent) {
+    this.buffEnd = event.timestamp + SOTR_BUFF_DURATION_MS;
+  }
+
+  /**
+   * A recast adds {@link SOTR_BUFF_DURATION_MS} to what is left, capped at
+   * {@link SOTR_MAX_BUFF_DURATION_MS}. Anything past the cap is clipped. The clipped time sits at
+   * the end of the buff, so only the part that would have run before the fight ended counts.
+   */
+  private onBuffRefresh(event: RefreshBuffEvent) {
+    const ts = event.timestamp;
+    // Up at pull with no apply seen, or the model fell behind: treat it as nearly expired.
+    const remaining = Math.max(0, (this.buffEnd ?? ts) - ts);
+    const extended = remaining + SOTR_BUFF_DURATION_MS;
+    const capped = Math.min(extended, SOTR_MAX_BUFF_DURATION_MS);
+    const lostStart = ts + capped;
+    const lost = Math.min(extended - capped, Math.max(0, this.owner.fight.end_time - lostStart));
+    if (lost > 0) {
+      this.clippedMs += lost;
+      this.clippedCasts += 1;
+    }
+    this.buffEnd = lostStart;
+  }
+
+  private onBuffRemove(_event: RemoveBuffEvent) {
+    this.buffEnd = undefined;
   }
 
   trackHits(event: DamageEvent) {

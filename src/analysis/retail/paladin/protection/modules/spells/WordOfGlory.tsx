@@ -7,6 +7,7 @@ import Events, {
   ApplyBuffStackEvent,
   CastEvent,
   DamageEvent,
+  EventType,
   HealEvent,
   RefreshBuffEvent,
   RemoveBuffEvent,
@@ -102,7 +103,15 @@ export default class WordOfGlory extends Analyzer {
   // Shining Light procs
   slGained = 0;
   slOverwritten = 0;
-  private slRemovals = 0;
+  /** Shining Light stacks spent on a Word of Glory cast (matched stack loss and cast). */
+  slUsed = 0;
+  /** Shining Light stacks that fell off without being spent. */
+  slExpired = 0;
+  private slStacks = 0;
+  /** A Shining Light stack loss waiting for its Word of Glory cast. */
+  private pendingSlLoss?: { timestamp: number; lost: number };
+  /** A Word of Glory cast with Shining Light up, waiting for its stack loss. */
+  private pendingSlCast?: { timestamp: number };
   // sotr casts w/ SL up.
   slSotrs = 0;
 
@@ -114,8 +123,9 @@ export default class WordOfGlory extends Analyzer {
   selfCasts: WogSelfCast[] = [];
   lowHpMoments: LowHpMoment[] = [];
 
-  private pendingCast?: { timestamp: number; free: boolean };
-  private pendingSelfHeal?: { timestamp: number; hpBefore: number };
+  /** The low-HP moment open when the cast or heal landed, credited once the self-cast is confirmed. */
+  private pendingCast?: { timestamp: number; free: boolean; moment?: LowHpMoment };
+  private pendingSelfHeal?: { timestamp: number; hpBefore: number; moment?: LowHpMoment };
   private currentLowHp?: LowHpMoment;
 
   constructor(options: Options) {
@@ -150,7 +160,13 @@ export default class WordOfGlory extends Analyzer {
     this.addEventListener(Events.damage.to(SELECTED_PLAYER), this.trackHp);
     this.addEventListener(Events.heal.to(SELECTED_PLAYER), this.trackHp);
     this.addEventListener(Events.death.to(SELECTED_PLAYER), this.closeLowHp);
-    this.addEventListener(Events.fightend, this.closeLowHp);
+    this.addEventListener(Events.fightend, this.onFightEnd);
+  }
+
+  private onFightEnd(event: { timestamp: number }) {
+    this.closeLowHp(event);
+    // A loss with no cast after it is an expiry; stacks still up at the end are not counted.
+    this.flushSlPending(Infinity);
   }
 
   private heal(event: HealEvent) {
@@ -163,51 +179,91 @@ export default class WordOfGlory extends Analyzer {
     if (event.targetID !== this.selectedCombatant.id || !event.maxHitPoints) {
       return;
     }
-    // The heal can arrive before the cast and lift you out of the dip, so credit the dip here.
-    if (this.currentLowHp) {
-      this.currentLowHp.used = true;
-    }
     // Heal hitPoints are after the heal; WoG can also proc without a cast, so pair with a cast.
     const hpBefore = (event.hitPoints - event.amount) / event.maxHitPoints;
     if (this.pendingCast && event.timestamp - this.pendingCast.timestamp <= SAME_CAST_WINDOW_MS) {
-      this.recordSelfCast(this.pendingCast.timestamp, hpBefore, this.pendingCast.free);
+      this.recordSelfCast(
+        this.pendingCast.timestamp,
+        hpBefore,
+        this.pendingCast.free,
+        this.pendingCast.moment ?? this.currentLowHp,
+      );
       this.pendingCast = undefined;
     } else {
-      this.pendingSelfHeal = { timestamp: event.timestamp, hpBefore };
+      // The heal can arrive before the cast and lift you out of the dip: remember the dip so the
+      // cast can credit it once it confirms this was a self-cast.
+      this.pendingSelfHeal = { timestamp: event.timestamp, hpBefore, moment: this.currentLowHp };
     }
   }
 
   private cast(event: CastEvent) {
     // The buff can be removed just before the cast event, so allow a small buffer.
-    const free =
-      this.selectedCombatant.hasBuff(
-        SPELLS.SHINING_LIGHT.id,
-        event.timestamp,
-        SAME_CAST_WINDOW_MS,
-      ) || this.selectedCombatant.hasBuff(SPELLS.DIVINE_PURPOSE_BUFF.id);
+    const slUp = this.selectedCombatant.hasBuff(
+      SPELLS.SHINING_LIGHT.id,
+      event.timestamp,
+      SAME_CAST_WINDOW_MS,
+    );
+    const free = slUp || this.selectedCombatant.hasBuff(SPELLS.DIVINE_PURPOSE_BUFF.id);
     if (free) {
       this.castsFree += 1;
     } else {
       this.castsPayed += 1;
     }
 
-    if (this.currentLowHp) {
-      this.currentLowHp.used = true;
+    // Shining Light is only spent when a stack loss lands with the cast. A Divine Purpose cast
+    // with Shining Light up leaves the stacks alone.
+    this.flushSlPending(event.timestamp);
+    if (this.pendingSlLoss) {
+      this.spendSlLoss(this.pendingSlLoss.lost);
+      this.pendingSlLoss = undefined;
+    } else if (slUp) {
+      this.pendingSlCast = { timestamp: event.timestamp };
     }
 
     if (
       this.pendingSelfHeal &&
       event.timestamp - this.pendingSelfHeal.timestamp <= SAME_CAST_WINDOW_MS
     ) {
-      this.recordSelfCast(event.timestamp, this.pendingSelfHeal.hpBefore, free);
+      this.recordSelfCast(
+        event.timestamp,
+        this.pendingSelfHeal.hpBefore,
+        free,
+        this.pendingSelfHeal.moment ?? this.currentLowHp,
+      );
       this.pendingSelfHeal = undefined;
     } else {
-      this.pendingCast = { timestamp: event.timestamp, free };
+      this.pendingCast = { timestamp: event.timestamp, free, moment: this.currentLowHp };
     }
   }
 
-  private recordSelfCast(timestamp: number, hpBefore: number, free: boolean) {
+  private recordSelfCast(
+    timestamp: number,
+    hpBefore: number,
+    free: boolean,
+    moment: LowHpMoment | undefined,
+  ) {
     this.selfCasts.push({ timestamp, hpBefore: Math.min(hpBefore, 1), free });
+    // Only a confirmed self-cast answers a low-HP dip; a heal on an ally does not.
+    if (moment) {
+      moment.used = true;
+    }
+  }
+
+  /** One stack paid for the cast; any others lost at the same moment expired. */
+  private spendSlLoss(lost: number) {
+    this.slUsed += 1;
+    this.slExpired += Math.max(0, lost - 1);
+  }
+
+  /** Settles pending Shining Light losses and casts that are too old to be matched. */
+  private flushSlPending(timestamp: number) {
+    if (this.pendingSlLoss && timestamp - this.pendingSlLoss.timestamp > SAME_CAST_WINDOW_MS) {
+      this.slExpired += this.pendingSlLoss.lost;
+      this.pendingSlLoss = undefined;
+    }
+    if (this.pendingSlCast && timestamp - this.pendingSlCast.timestamp > SAME_CAST_WINDOW_MS) {
+      this.pendingSlCast = undefined;
+    }
   }
 
   private sotrCast(_event: CastEvent) {
@@ -216,8 +272,9 @@ export default class WordOfGlory extends Analyzer {
     }
   }
 
-  private slGain(_event: ApplyBuffEvent | ApplyBuffStackEvent) {
+  private slGain(event: ApplyBuffEvent | ApplyBuffStackEvent) {
     this.slGained += 1;
+    this.slStacks = event.type === EventType.ApplyBuffStack ? event.stack : 1;
   }
 
   /** Shining Light refreshes only when you're already at max stacks: that proc is lost. */
@@ -227,10 +284,25 @@ export default class WordOfGlory extends Analyzer {
   }
 
   private slRemove(event: RemoveBuffEvent | RemoveBuffStackEvent) {
+    const remaining = event.type === EventType.RemoveBuffStack ? event.stack : 0;
+    // A removebuff takes every remaining stack with it; count at least one.
+    const lost = Math.max(1, this.slStacks - remaining);
+    this.slStacks = remaining;
+    // Stacks still up when the fight ends were not wasted.
     if (event.timestamp >= this.owner.fight.end_time) {
       return;
     }
-    this.slRemovals += 1;
+    this.flushSlPending(event.timestamp);
+    if (this.pendingSlCast) {
+      this.spendSlLoss(lost);
+      this.pendingSlCast = undefined;
+      return;
+    }
+    if (this.pendingSlLoss) {
+      // Two losses with no cast between them: the first one expired.
+      this.slExpired += this.pendingSlLoss.lost;
+    }
+    this.pendingSlLoss = { timestamp: event.timestamp, lost };
   }
 
   /** Player health (0-1) from an event that targets the player, if the event carries it. */
@@ -305,16 +377,6 @@ export default class WordOfGlory extends Analyzer {
 
   get totalCasts() {
     return this.castsFree + this.castsPayed;
-  }
-
-  /** Free Word of Glory casts from Shining Light (or Divine Purpose). */
-  get slUsed() {
-    return this.castsFree;
-  }
-
-  /** Procs that fell off without being spent. */
-  get slExpired() {
-    return Math.max(0, this.slRemovals - this.castsFree);
   }
 
   get slWasted() {

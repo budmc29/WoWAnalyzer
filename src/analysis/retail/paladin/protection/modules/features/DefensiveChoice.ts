@@ -88,8 +88,9 @@ export default class DefensiveChoice extends Analyzer {
   goakMissedHits: BigHit[] = [];
   wastedStacks: WastedStack[] = [];
   /**
-   * Raid: big hits from the boss's known tank hits taken with no major defensive up. These are on
-   * the timer, so they count as a flag even when everything was on cooldown.
+   * Raid: the boss's known tank hits taken with no major defensive up, whatever their size. These
+   * are on the timer, so they count as a flag even when everything was on cooldown. Hits already
+   * flagged as a GoAK miss or after a wasted stack are not counted again.
    */
   knownTankHitsUncovered: BigHit[] = [];
   /** Smallest hit that still counts as a big hit. */
@@ -136,7 +137,9 @@ export default class DefensiveChoice extends Analyzer {
       sotrActive: combatant.hasBuff(SPELLS.SHIELD_OF_THE_RIGHTEOUS_BUFF.id, ts),
       adReady,
       goakReady,
-      knownTankHit: this.contentMode.isKnownTankHit(event.ability.guid),
+      // Same checks as MitigationCheck: school-matched list, direct hits only.
+      knownTankHit:
+        !event.tick && this.contentMode.isKnownTankHit(event.ability.guid, event.ability.type),
     });
     this.trackAdHeld(ts, adReady);
   }
@@ -202,6 +205,16 @@ export default class DefensiveChoice extends Analyzer {
 
     this.hits.forEach((hit) => {
       const isBig = bigSet.has(hit);
+      if (!isBig && hit.knownTankHit) {
+        // Known tank hits are graded whatever their size, not only when they make the top 5%.
+        if (!hit.adActive && !hit.goakActive && !hit.sentinelActive) {
+          this.knownTankHitsUncovered.push({
+            ...hit,
+            afterWastedStack: false,
+            ...this.verdict(hit, false),
+          });
+        }
+      }
       if (hit.adActive && hit.goakActive) {
         if (!stack) {
           stack = { start: hit.timestamp, biggestHit: 0, hadBigHit: false };

@@ -14,6 +14,10 @@ import PerformancePercentage from 'analysis/retail/demonhunter/shared/guide/Perf
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import uptimeBarSubStatistic from 'parser/ui/UptimeBarSubStatistic';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
+import {
+  SOTR_BUFF_DURATION_MS,
+  SOTR_MAX_BUFF_DURATION_MS,
+} from 'analysis/retail/paladin/protection/modules/features/ShieldOfTheRighteous';
 import BenchmarkNote, { formatBenchmarkPercent } from './BenchmarkNote';
 
 function HitTooltipContent({ hit }: { hit: TrackedHit }) {
@@ -134,11 +138,21 @@ export default function ShieldOfTheRighteousSection({
             </>
           )}
           <p>
-            You sat at max <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} /> for{' '}
-            <strong>{(holyPower.timeAtCap / 1000).toFixed(1)} sec</strong> and wasted{' '}
-            <strong>{holyPower.wasted}</strong> <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} />.
-            Time at cap is time you could have pressed{' '}
-            <SpellLink spell={SPELLS.SHIELD_OF_THE_RIGHTEOUS} />.
+            <strong>Overcapped buff:</strong> you lost{' '}
+            <strong>{(sotr.clippedMs / 1000).toFixed(1)} sec</strong> of the buff over{' '}
+            {sotr.clippedCasts} {sotr.clippedCasts === 1 ? 'cast' : 'casts'} by pressing{' '}
+            <SpellLink spell={SPELLS.SHIELD_OF_THE_RIGHTEOUS} /> while it already had more than{' '}
+            {(SOTR_MAX_BUFF_DURATION_MS - SOTR_BUFF_DURATION_MS) / 1000} sec left. It caps at{' '}
+            {SOTR_MAX_BUFF_DURATION_MS / 1000} sec, so the extra time is thrown away. Spend the{' '}
+            <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} /> on{' '}
+            <SpellLink spell={SPELLS.WORD_OF_GLORY} /> instead, or hold it for the next shield.
+          </p>
+          <p>
+            <small>
+              You sat at max <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} /> for{' '}
+              {(holyPower.timeAtCap / 1000).toFixed(1)} sec and wasted {holyPower.wasted}{' '}
+              <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} />.
+            </small>
           </p>
           <p>
             <small>
