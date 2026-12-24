@@ -1,0 +1,21 @@
+src/analysis/retail/paladin/protection/Guide.tsx
+  s_e8386fadf04941::t_cf4358ad2ca565 13,33
+src/analysis/retail/paladin/protection/guide/SurviveSection.tsx
+  s_e8386fadf04941::t_cf4358ad2ca565 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "48c476592006ca09310d312a8425350583b66b7a",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
