@@ -1,0 +1,27 @@
+src/analysis/retail/paladin/protection/modules/features/DeathReview.ts
+  s_e8386fadf04941::t_36b8c0fb34fbb4 6-12,137-138,166-167,186,236-247,250,253-254,259,273
+src/analysis/retail/paladin/protection/modules/core/AplCheck.tsx
+  s_e8386fadf04941::t_da2f70c2fbff62 162-168,170-172,174,176,180,184,188
+src/analysis/retail/paladin/protection/guide/improvementPlan.ts
+  s_e8386fadf04941::t_cc3df435e3c5e1 64,101-105,262-271
+  s_e8386fadf04941::t_0402e19cc27a31 272-273
+src/analysis/retail/paladin/protection/guide/ImprovementPlanSection.tsx
+  s_e8386fadf04941::t_cc3df435e3c5e1 15-18,124-135,203-206
+  s_e8386fadf04941::t_96961d3da49021 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71353376f71195b09bd6e812d057d89cd23eb02a",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
