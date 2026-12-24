@@ -10,7 +10,7 @@ import type { StringWithAutocompleteOptions } from 'common/stringWithAutocomplet
 import type { Stats } from './shared/modules/StatTracker';
 
 type MidnightFirstRaidCycle = `12.0.${0 | 5 | 7}`;
-type MidnightSecondRaidCycle = `12.1.${0}`;
+type MidnightSecondRaidCycle = `12.1.${0 | 5 | 7}`;
 export type MidnightPatchVersion = StringWithAutocompleteOptions<
   MidnightFirstRaidCycle | MidnightSecondRaidCycle
 >;

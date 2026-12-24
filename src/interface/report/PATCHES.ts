@@ -19,10 +19,26 @@ export interface Patch {
 
 const PATCHES: Patch[] = [
   {
+    name: '12.1.7',
+    timestamp: 1796137200000, // GMT: Tue Dec 01 2026 15:00:00 GMT+0000
+    urlPrefix: '',
+    isCurrent: true,
+    gameVersion: 1, // retail
+    expansion: Expansion.Midnight,
+  },
+  {
+    name: '12.1.5',
+    timestamp: 1791900000000, // GMT: Tue Oct 13 2026 14:00:00 GMT+0000
+    urlPrefix: '',
+    isCurrent: false,
+    gameVersion: 1, // retail
+    expansion: Expansion.Midnight,
+  },
+  {
     name: '12.1.0',
     timestamp: 1787004000000, // GMT: Mon Aug 17 2026 22:00:00 GMT+0000
     urlPrefix: '',
-    isCurrent: true,
+    isCurrent: false,
     gameVersion: 1, // retail
     expansion: Expansion.Midnight,
   },

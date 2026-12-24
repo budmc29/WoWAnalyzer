@@ -8,6 +8,7 @@ import VenomousAbyss from 'game/raids/venomous_abyss';
 import VSDRMQD from 'game/raids/vs_dr_mqd';
 import Sporefall from 'game/raids/sporefall';
 import TideboundGrotto from 'game/raids/tidebound_grotto';
+import UnbindingOfKithix from 'game/raids/unbinding_of_kithix';
 
 export interface Zone {
   id: number;
@@ -32,7 +33,8 @@ export const VENOMOUS_ABYSS_ZONE: Zone = {
   name: 'Venomous Abyss',
   frozen: false,
   useBetaTooltips: false,
-  encounters: Object.values(VenomousAbyss.bosses),
+  // WCL lists the 12.1.5 Kith'ix raid under the Venomous Abyss zone (53) rather than giving it its own zone.
+  encounters: [...Object.values(VenomousAbyss.bosses), ...Object.values(UnbindingOfKithix.bosses)],
 };
 
 export const TIDEBOUND_GROTTO_ZONE: Zone = {
