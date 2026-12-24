@@ -44,7 +44,7 @@ export default function Guide({ modules, events, info }: GuideProps<typeof Comba
             <SpellLink spell={talents.LIGHTS_GUIDANCE_TALENT}>Templar</SpellLink> is untested.
           </AlertWarning>
         )}
-        <AplSectionData checker={check} apl={apl} />
+        <AplSectionData checker={check} apl={apl(info)} />
         {modules.gloryOfTheVanguard.active && (
           <GloryOfTheVanguardSubSection modules={modules} events={events} info={info} />
         )}
