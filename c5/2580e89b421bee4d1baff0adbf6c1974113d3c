@@ -1,0 +1,25 @@
+src/analysis/retail/paladin/protection/CONFIG.tsx
+  s_e8386fadf04941::t_997de8a93866a5 71
+src/interface/guide/components/MajorDefensives/Timeline.tsx
+  s_e8386fadf04941::t_997de8a93866a5 131,133-134
+src/analysis/retail/paladin/protection/modules/features/DefensiveChoice.ts
+  s_e8386fadf04941::t_997de8a93866a5 117-118
+src/analysis/retail/paladin/protection/CHANGELOG.tsx
+  s_e8386fadf04941::t_f61ebae1672e16 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c52580e89b421bee4d1baff0adbf6c1974113d3c",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
