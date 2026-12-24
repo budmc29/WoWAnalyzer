@@ -1,0 +1,37 @@
+src/game/raids/builders.ts
+  s_e8386fadf04941::t_977e88b3806291 14,16,18,23
+src/game/raids/index.ts
+  s_e8386fadf04941::t_977e88b3806291 21-24,26-27
+src/game/raids/unbinding_of_kithix/index.ts
+  s_e8386fadf04941::t_d9cc1b9d5469f1 14-22
+src/game/raids/venomous_abyss/EntombedSentinels.ts
+  s_e8386fadf04941::t_ccf49dcc0900d0 6-14
+src/game/raids/venomous_abyss/LostExplorers.ts
+  s_e8386fadf04941::t_5d1ab52e19ed45 6-14
+src/game/raids/venomous_abyss/Sszorak.ts
+  s_e8386fadf04941::t_7f90d469f59e5a 6-15
+src/game/raids/venomous_abyss/TheCoiledAltar.ts
+  s_e8386fadf04941::t_5b77088d59ea2c 6-20
+src/game/raids/venomous_abyss/TwinFangs.ts
+  s_e8386fadf04941::t_7f3f92c54a8835 6-13
+src/game/raids/venomous_abyss/UlaTek.ts
+  s_e8386fadf04941::t_0e1d60c201ebf7 6-13
+src/game/raids/venomous_abyss/VashnikTheMalignant.ts
+  s_e8386fadf04941::t_924b82ca69c2c4 6-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "755db25a4fe372b6e06556032b960f2baa83b844",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
