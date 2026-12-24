@@ -60,6 +60,7 @@ export interface DeathReviewEntry {
 }
 
 interface Snapshot {
+  timestamp: number;
   activeDefensives: number[];
   activeExternals: number[];
   readyDefensives: number[];
@@ -128,8 +129,11 @@ const MAJOR_DEFENSIVES: {
  * were ready, and a verdict.
  *
  * Damage history is read from the core {@link DeathRecapTracker}. Buffs and cooldowns are
- * snapshotted on every hit taken, so the snapshot from the killing blow is used: buffs are
- * removed around the death event, so reading them at the death itself is unreliable.
+ * snapshotted on every hit taken and at an instant-kill event. For an instant kill the snapshot
+ * at the instakill is used. Otherwise the killing-blow snapshot is used when it falls in the
+ * current life and the {@link DEATH_WINDOW_MS} recap window (buffs are removed around the death
+ * event, so reading them at the death itself is less reliable); failing that, state is read at
+ * the death. Snapshots are cleared after each death.
  */
 class DeathReview extends Analyzer {
   static dependencies = {
@@ -147,8 +151,13 @@ class DeathReview extends Analyzer {
   declare protected contentMode: ContentMode;
 
   deaths: DeathReviewEntry[] = [];
+  /** Snapshot at the last hit taken in the current life. */
   private lastSnapshot: Snapshot | null = null;
+  /** Snapshot at the last instant-kill event in the current life. */
+  private instakillSnapshot: Snapshot | null = null;
   private lastInstakillTimestamp = -Infinity;
+  /** Max HP persists across deaths, so instakill and death snapshots can fall back to it. */
+  private lastMaxHitPoints = 0;
   private readonly trackedMajors: typeof MAJOR_DEFENSIVES;
 
   constructor(options: Options) {
@@ -167,7 +176,7 @@ class DeathReview extends Analyzer {
     this.addEventListener(Events.death.to(SELECTED_PLAYER), this.onDeath);
   }
 
-  private takeSnapshot(maxHitPoints: number): Snapshot {
+  private takeSnapshot(timestamp: number, maxHitPoints: number): Snapshot {
     const playerId = this.selectedCombatant.id;
     const activeDefensives = OWN_DEFENSIVE_BUFFS.filter((id) => this.selectedCombatant.hasBuff(id));
     const activeExternals = DEFENSIVE_BUFFS.map(({ spell }) => spell).filter((id) => {
@@ -191,6 +200,7 @@ class DeathReview extends Analyzer {
       this.selectedCombatant.hasBuff(SPELLS.DIVINE_PURPOSE_BUFF.id) ||
       this.holyPowerTracker.current >= WOG_HOLY_POWER_COST;
     return {
+      timestamp,
       activeDefensives,
       activeExternals,
       readyDefensives,
@@ -202,16 +212,21 @@ class DeathReview extends Analyzer {
   }
 
   private onDamage(event: DamageEvent) {
-    const maxHitPoints = event.maxHitPoints ?? this.lastSnapshot?.maxHitPoints ?? 0;
-    this.lastSnapshot = this.takeSnapshot(maxHitPoints);
+    if (event.maxHitPoints) {
+      this.lastMaxHitPoints = event.maxHitPoints;
+    }
+    this.lastSnapshot = this.takeSnapshot(event.timestamp, this.lastMaxHitPoints);
   }
 
   private onInstakill(event: AnyEvent) {
     this.lastInstakillTimestamp = event.timestamp;
+    this.instakillSnapshot = this.takeSnapshot(event.timestamp, this.lastMaxHitPoints);
   }
 
   private onDeath(event: DeathEvent) {
     if (event.timestamp <= this.owner.fight.start_time) {
+      this.lastSnapshot = null;
+      this.instakillSnapshot = null;
       return;
     }
     const windowStart = event.timestamp - DEATH_WINDOW_MS;
@@ -224,8 +239,17 @@ class DeathReview extends Analyzer {
       )
       .map((e) => e as unknown as DamageEvent);
 
-    const snapshot = this.lastSnapshot ?? this.takeSnapshot(hits.at(-1)?.maxHitPoints ?? 0);
-    const maxHitPoints = snapshot.maxHitPoints;
+    const instakill = event.timestamp - this.lastInstakillTimestamp < 100;
+    const recentHit =
+      this.lastSnapshot && this.lastSnapshot.timestamp >= windowStart ? this.lastSnapshot : null;
+    const snapshot =
+      (instakill ? this.instakillSnapshot : null) ??
+      recentHit ??
+      this.takeSnapshot(event.timestamp, hits.at(-1)?.maxHitPoints ?? this.lastMaxHitPoints);
+    // Nothing carries into the next life.
+    this.lastSnapshot = null;
+    this.instakillSnapshot = null;
+    const maxHitPoints = snapshot.maxHitPoints || hits.at(-1)?.maxHitPoints || 0;
 
     let totalDamage = 0;
     let physicalDamage = 0;
@@ -253,7 +277,6 @@ class DeathReview extends Analyzer {
       .sort((a, b) => b.amount - a.amount)
       .slice(0, TOP_ABILITIES);
 
-    const instakill = event.timestamp - this.lastInstakillTimestamp < 100;
     const magicShare = totalDamage > 0 ? magicDamage / totalDamage : 0;
     const readyDefensives = snapshot.readyDefensives.filter(
       (id) =>

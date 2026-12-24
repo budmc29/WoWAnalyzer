@@ -146,6 +146,9 @@ function DefensivesPerPullPanel({ modules, info }: GuideProps<typeof CombatLogPa
                     </>
                   )}
                   {!flagged && pull.coveredAtStart && <>covered at pull</>}
+                  {!flagged && !pull.coveredAtStart && pull.divineShieldUsed && (
+                    <>Divine Shield used</>
+                  )}
                 </td>
               </tr>
             );

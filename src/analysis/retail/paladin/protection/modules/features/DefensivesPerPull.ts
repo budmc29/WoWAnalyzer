@@ -57,6 +57,11 @@ export interface PullDefensives {
   coveredAtStart?: boolean;
   /** You took damage during this pull. */
   tookDamage: boolean;
+  /**
+   * Divine Shield was cast during this pull. Not one of the displayed defensives, but an immunity
+   * covers the pull, so it suppresses the missed-defensive flag.
+   */
+  divineShieldUsed: boolean;
 }
 
 function enemyCount(pull: WCLDungeonPull): number | undefined {
@@ -132,6 +137,7 @@ export default class DefensivesPerPull extends Analyzer {
           casts: { ad: 0, goak: 0, sentinel: 0 },
           totalCasts: 0,
           tookDamage: false,
+          divineShieldUsed: false,
         };
       });
 
@@ -143,6 +149,13 @@ export default class DefensivesPerPull extends Analyzer {
   }
 
   private onCast(event: CastEvent) {
+    if (event.ability.guid === SPELLS.DIVINE_SHIELD.id) {
+      const pull = this.pullAt(event.timestamp);
+      if (pull) {
+        pull.divineShieldUsed = true;
+      }
+      return;
+    }
     const key = this.castIdToKey.get(event.ability.guid);
     if (!key) {
       return;
@@ -156,7 +169,12 @@ export default class DefensivesPerPull extends Analyzer {
   }
 
   private onDamage(event: DamageEvent) {
-    if (event.sourceIsFriendly) {
+    // Skip friendly and environmental damage (sourceID -1), and hits that did nothing (parries,
+    // dodges, immunes). A fully absorbed hit still counts.
+    if (event.sourceIsFriendly || event.sourceID === -1) {
+      return;
+    }
+    if (event.amount + (event.absorbed || 0) <= 0) {
       return;
     }
     const pull = this.pullAt(event.timestamp);
@@ -184,12 +202,16 @@ export default class DefensivesPerPull extends Analyzer {
 
   /**
    * Big pulls where you took damage, had a major defensive ready, were not already covered by a
-   * major defensive buff at the first hit, and pressed none during the pull.
+   * major defensive buff at the first hit, and pressed none (nor Divine Shield) during the pull.
    */
   get bigPullsWithoutDefensive() {
     return this.bigPulls.filter(
       (pull) =>
-        pull.tookDamage && pull.readyAtStart && !pull.coveredAtStart && pull.totalCasts === 0,
+        pull.tookDamage &&
+        pull.readyAtStart &&
+        !pull.coveredAtStart &&
+        pull.totalCasts === 0 &&
+        !pull.divineShieldUsed,
     );
   }
 
