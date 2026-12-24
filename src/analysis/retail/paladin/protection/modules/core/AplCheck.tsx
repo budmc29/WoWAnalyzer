@@ -159,24 +159,33 @@ const templarApl = build([...coreRules, judgmentAtMaxChargesRule, filler]);
 const holyArmamentsCharges = (atLeast: number) =>
   cnd.spellCharges(SPELLS.SACRED_WEAPON_TALENT, { atLeast });
 
+interface HolyArmamentState {
+  /** The selected player; only their casts advance the alternation. */
+  playerId: number;
+  /** The Holy Armaments spell they cast last, or null before their first cast. */
+  last: number | null;
+}
+
 /**
- * Matches when `spell` is the next Holy Armaments spell, based on which of the two was cast last.
- * Until the first cast we don't know which one is up, so neither rule is enforced.
+ * Matches when `spell` is the next Holy Armaments spell, based on which of the two the selected
+ * player cast last. Until their first cast we don't know which one is up, so neither rule is
+ * enforced. Casts by another Lightsmith (for example Holy Bulwark on the tank) are ignored.
  */
-const nextHolyArmamentIs = (spell: Spell): Condition<number | null> => ({
+const nextHolyArmamentIs = (spell: Spell): Condition<HolyArmamentState> => ({
   key: `nextHolyArmamentIs-${spell.id}`,
-  init: () => null,
+  init: (info) => ({ playerId: info.playerId, last: null }),
   update: (state, event) => {
     if (
       event.type === EventType.Cast &&
+      event.sourceID === state.playerId &&
       (event.ability.guid === SPELLS.SACRED_WEAPON_TALENT.id ||
         event.ability.guid === TALENTS.HOLY_ARMAMENTS_PROTECTION_TALENT.id)
     ) {
-      return event.ability.guid;
+      return { ...state, last: event.ability.guid };
     }
     return state;
   },
-  validate: (state) => state !== null && state !== spell.id,
+  validate: (state) => state.last !== null && state.last !== spell.id,
   describe: () => null,
 });
 

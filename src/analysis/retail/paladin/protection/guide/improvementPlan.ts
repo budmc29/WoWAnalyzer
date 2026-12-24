@@ -61,6 +61,7 @@ const SCALE = {
   sotrCoverage: 0.2,
   sotrOvercapSecPerMin: 4,
   shiningLightShare: 0.3,
+  wogHighHpShare: 0.3,
   adHeld: 3,
   wastedStacks: 2,
   skippedTalents: 3,
@@ -97,6 +98,11 @@ export interface ImprovementMetrics {
   sotrOvercap?: { lostSec: number; fightMinutes: number; clipAboveSec: number };
   /** Shining Light procs lost (expired or overwritten). `target` is the highest share on target. */
   shiningLight?: { wasted: number; gained: number; target: number };
+  /**
+   * Self-cast Word of Glory at or above `highHpPercent` health, out of all self-casts. `target` is
+   * the highest share on target.
+   */
+  wogHighHp?: { highHp: number; selfCasts: number; target: number; highHpPercent: number };
   /** Survival talents most top players take that you skipped. */
   skippedTalents?: { names: string[] };
   /** Share of rotation casts that followed the priority list (0-1). */
@@ -251,6 +257,18 @@ function candidates(m: ImprovementMetrics): Candidate[] {
       why: `You lost ${wasted} of ${gained} procs (${pct(share)}%). Target: ${pct(target)}% or less in ${mode}.`,
       drill:
         'When Shining Light is up, spend it on Word of Glory before it expires: on yourself if you are hurt, or on an ally who needs it.',
+    });
+  }
+  if (m.wogHighHp && m.wogHighHp.selfCasts > 0) {
+    const { highHp, selfCasts, target, highHpPercent } = m.wogHighHp;
+    const share = highHp / selfCasts;
+    items.push({
+      id: 'wog-high-hp',
+      category: 'mitigation',
+      severity: severityOf(share - target, SCALE.wogHighHpShare),
+      what: 'Save Word of Glory for when you are hurt.',
+      why: `${highHp} of your ${selfCasts} Word of Glory self-heals (${pct(share)}%) went out at ${highHpPercent}% health or more. Target: ${pct(target)}% or less.`,
+      drill: `Above ${highHpPercent}% health, spend Holy Power on Shield of the Righteous instead, and keep free procs for an ally or the next dip.`,
     });
   }
   if (m.defensiveChoice) {

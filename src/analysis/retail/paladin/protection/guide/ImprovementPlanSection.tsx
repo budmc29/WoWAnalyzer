@@ -11,7 +11,11 @@ import {
   SOTR_BUFF_DURATION_MS,
   SOTR_MAX_BUFF_DURATION_MS,
 } from '../modules/features/ShieldOfTheRighteous';
-import { WOG_LOW_HP_THRESHOLD } from '../modules/spells/WordOfGlory';
+import {
+  WOG_HIGH_HP_CASTS,
+  WOG_HIGH_HP_THRESHOLD,
+  WOG_LOW_HP_THRESHOLD,
+} from '../modules/spells/WordOfGlory';
 import {
   buildImprovementPlan,
   CATEGORY_LABELS,
@@ -117,6 +121,18 @@ function gatherMetrics(
       }
       return { wasted: wog.slWasted, gained: wog.slGained, target: wog.slWasteThresholds.good };
     }),
+    wogHighHp: safe(() => {
+      const wog = modules.wordOfGlory;
+      if (!wog || wog.selfCasts.length === 0) {
+        return undefined;
+      }
+      return {
+        highHp: wog.highHpSelfCasts.length,
+        selfCasts: wog.selfCasts.length,
+        target: WOG_HIGH_HP_CASTS.good,
+        highHpPercent: Math.round(WOG_HIGH_HP_THRESHOLD * 100),
+      };
+    }),
     skippedTalents: safe(() => {
       const combatant = info.combatant;
       if (!combatant) {
@@ -184,7 +200,10 @@ export default function ImprovementPlanSection(props: Props) {
         <p>There is not enough data in this fight to build a plan.</p>
       ) : plan.workOnNow.length === 0 ? (
         <SubSection title="You're on top of the basics">
-          <p>Every graded habit on this page is on target. Nice work.</p>
+          <p>
+            Everything we checked ({plan.evaluated} {plan.evaluated === 1 ? 'habit' : 'habits'}) is
+            on target. Nice work.
+          </p>
           {plan.stretchGoal && (
             <p>
               <strong>Stretch goal:</strong> {plan.stretchGoal}

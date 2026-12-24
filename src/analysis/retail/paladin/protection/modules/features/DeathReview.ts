@@ -3,7 +3,13 @@ import TALENTS from 'common/TALENTS/paladin';
 import { Talent } from 'common/TALENTS/types';
 import MAGIC_SCHOOLS from 'game/MAGIC_SCHOOLS';
 import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
-import Events, { AnyEvent, DamageEvent, DeathEvent, EventType } from 'parser/core/Events';
+import Events, {
+  AnyEvent,
+  DamageEvent,
+  DeathEvent,
+  EventType,
+  ResurrectEvent,
+} from 'parser/core/Events';
 import Abilities from 'parser/core/modules/Abilities';
 import DEFENSIVE_BUFFS from 'parser/shared/modules/DEFENSIVE_BUFFS';
 import DeathRecapTracker from 'parser/shared/modules/DeathRecapTracker';
@@ -128,7 +134,8 @@ const MAJOR_DEFENSIVES: {
  * {@link DEATH_WINDOW_MS}, which defensives were up, which major defensives and Word of Glory
  * were ready, and a verdict.
  *
- * Damage history is read from the core {@link DeathRecapTracker}. Buffs and cooldowns are
+ * Damage history is read from the core {@link DeathRecapTracker}, limited to the current life (after
+ * the previous death or resurrect) as well as the recap window. Buffs and cooldowns are
  * snapshotted on every hit taken and at an instant-kill event. For an instant kill the snapshot
  * at the instakill is used. Otherwise the killing-blow snapshot is used when it falls in the
  * current life and the {@link DEATH_WINDOW_MS} recap window (buffs are removed around the death
@@ -156,6 +163,8 @@ class DeathReview extends Analyzer {
   /** Snapshot at the last instant-kill event in the current life. */
   private instakillSnapshot: Snapshot | null = null;
   private lastInstakillTimestamp = -Infinity;
+  /** Start of the current life: the previous death or resurrect. Earlier hits never count. */
+  private lifeStart = -Infinity;
   /** Max HP persists across deaths, so instakill and death snapshots can fall back to it. */
   private lastMaxHitPoints = 0;
   private readonly trackedMajors: typeof MAJOR_DEFENSIVES;
@@ -174,6 +183,7 @@ class DeathReview extends Analyzer {
     this.addEventListener(Events.damage.to(SELECTED_PLAYER), this.onDamage);
     this.addEventListener(Events.instakill.to(SELECTED_PLAYER), this.onInstakill);
     this.addEventListener(Events.death.to(SELECTED_PLAYER), this.onDeath);
+    this.addEventListener(Events.resurrect.to(SELECTED_PLAYER), this.onResurrect);
   }
 
   private takeSnapshot(timestamp: number, maxHitPoints: number): Snapshot {
@@ -223,17 +233,30 @@ class DeathReview extends Analyzer {
     this.instakillSnapshot = this.takeSnapshot(event.timestamp, this.lastMaxHitPoints);
   }
 
+  /** Forget everything from the life that just ended. */
+  private startNewLife(timestamp: number) {
+    this.lifeStart = timestamp;
+    this.lastSnapshot = null;
+    this.instakillSnapshot = null;
+    this.lastInstakillTimestamp = -Infinity;
+  }
+
+  private onResurrect(event: ResurrectEvent) {
+    this.startNewLife(event.timestamp);
+  }
+
   private onDeath(event: DeathEvent) {
     if (event.timestamp <= this.owner.fight.start_time) {
-      this.lastSnapshot = null;
-      this.instakillSnapshot = null;
+      this.startNewLife(event.timestamp);
       return;
     }
-    const windowStart = event.timestamp - DEATH_WINDOW_MS;
+    // Only this life's hits: a hit that killed you in a previous life must not count again.
+    const windowStart = Math.max(event.timestamp - DEATH_WINDOW_MS, this.lifeStart);
     const hits = (this.deathRecapTracker.events as Array<{ type: string; timestamp: number }>)
       .filter(
         (e) =>
           e.type === EventType.Damage &&
+          e.timestamp > this.lifeStart &&
           e.timestamp >= windowStart &&
           e.timestamp <= event.timestamp,
       )
@@ -247,8 +270,7 @@ class DeathReview extends Analyzer {
       recentHit ??
       this.takeSnapshot(event.timestamp, hits.at(-1)?.maxHitPoints ?? this.lastMaxHitPoints);
     // Nothing carries into the next life.
-    this.lastSnapshot = null;
-    this.instakillSnapshot = null;
+    this.startNewLife(event.timestamp);
     const maxHitPoints = snapshot.maxHitPoints || hits.at(-1)?.maxHitPoints || 0;
 
     let totalDamage = 0;
