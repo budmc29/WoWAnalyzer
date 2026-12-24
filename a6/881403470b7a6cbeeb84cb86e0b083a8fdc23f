@@ -1,0 +1,29 @@
+src/interface/report/PATCHES.ts
+  s_e8386fadf04941::t_235f879e287ac3 21-36,41
+src/game/raids/index.ts
+  s_e8386fadf04941::t_235f879e287ac3 10,82
+src/game/raids/unbinding_of_kithix/index.ts
+  s_e8386fadf04941::t_235f879e287ac3 1-16
+src/game/ZONES.ts
+  s_e8386fadf04941::t_235f879e287ac3 11,36-37
+src/parser/Config.ts
+  s_e8386fadf04941::t_235f879e287ac3 13
+src/game/VERSIONS.ts
+  s_e8386fadf04941::t_235f879e287ac3 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a6881403470b7a6cbeeb84cb86e0b083a8fdc23f",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
