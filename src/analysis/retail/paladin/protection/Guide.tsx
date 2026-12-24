@@ -10,6 +10,7 @@ import PerformancePercentage from 'analysis/retail/demonhunter/shared/guide/Perf
 import PerformanceStrongWithTooltip from 'interface/PerformanceStrongWithTooltip';
 
 import MajorDefensives from './modules/core/Defensives';
+import SurviveSection from './guide/SurviveSection';
 import { FoundationDowntimeSection } from 'interface/guide/foundation/FoundationDowntimeSection';
 import { FoundationCooldownSection } from 'interface/guide/foundation/FoundationCooldownSection';
 import { AplSectionData } from 'interface/guide/components/Apl';
@@ -29,6 +30,7 @@ import { formatDuration, formatPercentage } from 'common/format';
 export default function Guide({ modules, events, info }: GuideProps<typeof CombatLogParser>) {
   return (
     <>
+      <SurviveSection modules={modules} events={events} info={info} />
       <Section title="Core Skills">
         <FoundationDowntimeSection />
         <FoundationCooldownSection />
