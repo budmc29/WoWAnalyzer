@@ -114,7 +114,8 @@ export default class DefensiveChoice extends Analyzer {
   }
 
   private onDamage(event: DamageEvent) {
-    if (event.sourceIsFriendly) {
+    // Skip friendly and environmental damage (Falling, Drowning, Lava: sourceID -1).
+    if (event.sourceIsFriendly || event.sourceID === -1) {
       return;
     }
     const amount = event.amount + (event.absorbed || 0);

@@ -128,9 +128,10 @@ const BuffDisplay = <Apply extends EventType, Remove extends EventType>({
 
   return (
     <BuffBarContainer>
-      {buffEvents.map(({ start, end, ability, externalHover, tooltipData }) => (
+      {buffEvents.map(({ start, end, ability, externalHover, tooltipData }, ix) => (
         <Tooltip
-          key={`${start}-${ability.id}`}
+          // Same start + ability can repeat (e.g. Holy Bulwark on you and an ally at once).
+          key={`${start}-${ability.id}-${ix}`}
           hoverable
           content={
             tooltipData ? (
