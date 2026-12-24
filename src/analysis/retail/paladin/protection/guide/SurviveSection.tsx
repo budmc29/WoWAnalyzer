@@ -4,6 +4,7 @@ import ShieldOfTheRighteousSection from './ShieldOfTheRighteousSection';
 import WordOfGlorySection from './WordOfGlorySection';
 import DefensiveUsageSection from './DefensiveUsageSection';
 import DefensiveChoiceSection from './DefensiveChoiceSection';
+import DeathReviewSection from './DeathReviewSection';
 import SurvivalTalentsSection from './SurvivalTalentsSection';
 
 /**
@@ -25,6 +26,7 @@ export default function SurviveSection({
       <WordOfGlorySection modules={modules} events={events} info={info} />
       <DefensiveChoiceSection modules={modules} events={events} info={info} />
       <DefensiveUsageSection />
+      <DeathReviewSection modules={modules} events={events} info={info} />
       <SurvivalTalentsSection info={info} />
     </Section>
   );

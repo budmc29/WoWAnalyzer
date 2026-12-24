@@ -3,6 +3,7 @@ import { apolex, Baloop, emallson, Theo } from 'CONTRIBUTORS';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 24), 'Added a death review: damage in the last 5 seconds, what was active and ready, and whether each death was avoidable, unlucky or a mechanic.', Theo),
   change(date(2026, 12, 24), 'Added an "Ardent Defender or Kings?" check: your biggest hits with what was active and ready, flagging Guardian of Ancient Kings left unused, Ardent Defender held over 30 seconds and both stacked on small damage.', Theo),
   change(date(2026, 12, 24), 'Added a Survive section at the top of the Guide: Shield of the Righteous coverage of physical hits (graded at 90% in raid and 95% in Mythic+) with the biggest unmitigated hits charted, and Word of Glory grading for Shining Light procs, high-health casts and missed low-health moments.', Theo),
   change(date(2026, 12, 24), 'Added a survival talent check that lists the defensive talents you skipped and how many top Mythic+ players take them.', Theo),

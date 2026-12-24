@@ -19,6 +19,7 @@ import ShieldOfTheRighteous from './modules/features/ShieldOfTheRighteous';
 import SpellUsable from './modules/features/SpellUsable';
 import WordOfGloryTiming from './modules/features/WordOfGloryTiming';
 import DefensiveChoice from './modules/features/DefensiveChoice';
+import DeathReview from './modules/features/DeathReview';
 import Consecration from './modules/spells/Consecration';
 import HammerOfTheRighteous from './modules/spells/HammerOfTheRighteous';
 import WordOfGlory from './modules/spells/WordOfGlory';
@@ -82,6 +83,7 @@ class CombatLogParser extends CoreCombatLogParser {
     mitigationcheck: MitigationCheck,
     noDamageSOTR: NoDamageShieldOfTheRighteous,
     defensiveChoice: DefensiveChoice,
+    deathReview: DeathReview,
 
     // Defensive Usage
     defensiveBuffs: DefensiveBuffs,
