@@ -9,6 +9,7 @@ import Events, {
   CastEvent,
   DamageEvent,
   FightEndEvent,
+  GetRelatedEvent,
   GetRelatedEvents,
   RefreshBuffEvent,
 } from 'parser/core/Events';
@@ -154,10 +155,9 @@ class GrandCrusader extends Analyzer.withDependencies({
           Math.abs(b.event.timestamp - event.timestamp),
       );
     if (!trigger) {
-      const source =
-        GetRelatedEvents(event, GRAND_CRUSADER_FROM_SACRED_WEAPON).length > 0
-          ? 'sacredWeapon'
-          : 'other';
+      const source = GetRelatedEvent(event, GRAND_CRUSADER_FROM_SACRED_WEAPON)
+        ? 'sacredWeapon'
+        : 'other';
       this.applyReset({ timestamp: event.timestamp, source }, event.timestamp);
       return;
     }

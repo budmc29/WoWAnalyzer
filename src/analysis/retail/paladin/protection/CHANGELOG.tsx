@@ -3,6 +3,7 @@ import { apolex, Baloop, emallson } from 'CONTRIBUTORS';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 24), 'Brought in the Midnight rotation, Grand Crusader, Hammer of Wrath and defensive rework. The rotation check now uses Holy Power and Divine Guidance stacks from before each cast, and Consecration is graded separately for spending capped Divine Guidance and for keeping its buff up. Ardent Defender is documented at 30% damage reduction with the 12.1 changes to Improved Ardent Defender.', Baloop),
   change(date(2026, 9, 6), 'Added missing Midnight spell data (tier set bonuses, apex talent procs, hero tree auras) and corrected Hammer of Light\'s Holy Power cost to 3.', Baloop),
   change(date(2026, 9, 6), 'Removed dead legacy modules (Light of the Protector, Sanctified Wrath, Divine Toll shim) and leftover Suggestions-era code.', Baloop),
   change(date(2026, 9, 6), 'Added Sentinel to the mitigation check, repaired the Word of Glory timing tab, and corrected the downtime grading thresholds.', Baloop),

@@ -1,24 +1,23 @@
 import SPELLS from 'common/SPELLS';
 import Spell from 'common/SPELLS/Spell';
-import { ResourceLink, SpellLink } from 'interface';
+import { SpellLink } from 'interface';
 import TALENTS from 'common/TALENTS/paladin';
 import RESOURCE_TYPES from 'game/RESOURCE_TYPES';
 import { suggestion as buildSuggestion } from 'parser/core/Analyzer';
-import { EventType } from 'parser/core/Events';
 import aplCheck, { build, Condition, tenseAlt } from 'parser/shared/metrics/apl';
 import annotateTimeline from 'parser/shared/metrics/apl/annotate';
 import * as cnd from 'parser/shared/metrics/apl/conditions';
 
 const wingsUp = cnd.describe(
   cnd.or(cnd.buffPresent(TALENTS.AVENGING_WRATH_TALENT), cnd.buffPresent(SPELLS.SENTINEL)),
-  () => '',
+  () => null,
 );
 
 const howCastable = cnd.always(wingsUp);
 
 const judgmentCastable = cnd.describe(
   cnd.and(cnd.buffMissing(TALENTS.AVENGING_WRATH_TALENT), cnd.buffMissing(SPELLS.SENTINEL)),
-  () => '',
+  () => null,
 );
 
 const judgmentAtMaxCharges = cnd.describe(
@@ -34,123 +33,26 @@ const judgmentAtMaxCharges = cnd.describe(
   ),
 );
 
-const castIs = (spells: Spell[]): Condition<null> => ({
-  key: `castIs-${spells.map((spell) => spell.id).join('-')}`,
+/**
+ * Matches when the cast being checked is one of `spells`. Used to grade a rule only against those
+ * casts: the Divine Guidance rule below should only flag a Shield of the Righteous that would add
+ * a stack past the cap, not every cast made while sitting at 5 stacks.
+ */
+const actualCastIs = (spells: Spell[]): Condition<null> => ({
+  key: `actualCastIs-${spells.map((spell) => spell.id).join('-')}`,
   init: () => null,
   update: (state) => state,
   validate: (_state, event) => spells.some((spell) => spell.id === event.ability.guid),
-  describe: () => '',
+  describe: () => null,
 });
 
-const SAME_CAST_MS = 20;
+// Holy Power from before the cast, so a builder's own gain logged just before it doesn't count.
+const atMaxHolyPower = cnd.hasResource(RESOURCE_TYPES.HOLY_POWER, { atLeast: 5 }, undefined, true);
 
-interface HolyPowerState {
-  playerId: number;
-  current: number;
-  recentGains: { timestamp: number; amount: number }[];
-}
-
-const holyPowerBeforeCast = (atLeast: number): Condition<HolyPowerState> => ({
-  key: `holyPowerBeforeCast-${atLeast}`,
-  init: (info) => ({ playerId: info.playerId, current: 0, recentGains: [] }),
-  update: (state, event) => {
-    if (
-      event.type === EventType.ResourceChange &&
-      event.resourceChangeType === RESOURCE_TYPES.HOLY_POWER.id &&
-      event.targetID === state.playerId
-    ) {
-      const amount = event.resourceChange - event.waste;
-      return {
-        ...state,
-        current: state.current + amount,
-        recentGains: [
-          ...state.recentGains.filter((gain) => event.timestamp - gain.timestamp <= SAME_CAST_MS),
-          { timestamp: event.timestamp, amount },
-        ],
-      };
-    }
-    if (event.type === EventType.Cast && event.sourceID === state.playerId) {
-      const cost = event.classResources?.find(
-        ({ type }) => type === RESOURCE_TYPES.HOLY_POWER.id,
-      )?.cost;
-      if (cost) {
-        return { ...state, current: Math.max(0, state.current - cost) };
-      }
-    }
-    return state;
-  },
-  validate: (state, event) => {
-    const sameCastGain = state.recentGains
-      .filter((gain) => event.timestamp - gain.timestamp <= SAME_CAST_MS)
-      .reduce((total, gain) => total + gain.amount, 0);
-    return state.current - sameCastGain >= atLeast;
-  },
-  describe: (tense) => (
-    <>
-      you {tenseAlt(tense, 'have', 'had')} {atLeast}{' '}
-      <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} />
-    </>
-  ),
-});
-
-const atMaxHolyPower = holyPowerBeforeCast(5);
-
-interface StacksState {
-  playerId: number;
-  stacks: number;
-  recentGains: { timestamp: number; amount: number }[];
-}
-
-const divineGuidanceBeforeCast = (atLeast: number): Condition<StacksState> => ({
-  key: `divineGuidanceBeforeCast-${atLeast}`,
-  init: (info) => ({ playerId: info.playerId, stacks: 0, recentGains: [] }),
-  update: (state, event) => {
-    if (
-      event.type !== EventType.ApplyBuff &&
-      event.type !== EventType.ApplyBuffStack &&
-      event.type !== EventType.RemoveBuffStack &&
-      event.type !== EventType.RemoveBuff
-    ) {
-      return state;
-    }
-    if (
-      event.ability.guid !== SPELLS.DIVINE_GUIDANCE_BUFF.id ||
-      event.targetID !== state.playerId
-    ) {
-      return state;
-    }
-    const stacks =
-      event.type === EventType.ApplyBuff
-        ? 1
-        : event.type === EventType.RemoveBuff
-          ? 0
-          : event.stack;
-    const gain = stacks - state.stacks;
-    return {
-      ...state,
-      stacks,
-      recentGains:
-        gain > 0
-          ? [
-              ...state.recentGains.filter((g) => event.timestamp - g.timestamp <= SAME_CAST_MS),
-              { timestamp: event.timestamp, amount: gain },
-            ]
-          : state.recentGains,
-    };
-  },
-  validate: (state, event) => {
-    const sameCastGain = state.recentGains
-      .filter((gain) => event.timestamp - gain.timestamp <= SAME_CAST_MS)
-      .reduce((total, gain) => total + gain.amount, 0);
-    return state.stacks - sameCastGain >= atLeast;
-  },
-  describe: (tense) => (
-    <>
-      you {tenseAlt(tense, 'have', 'had')} {atLeast} stacks of{' '}
-      <SpellLink spell={SPELLS.DIVINE_GUIDANCE_BUFF} />
-    </>
-  ),
-});
+const divineGuidanceCapped = cnd.and(
+  cnd.hasTalent(TALENTS.DIVINE_GUIDANCE_TALENT),
+  cnd.buffStacks(SPELLS.DIVINE_GUIDANCE_BUFF, { atLeast: 5 }, true),
+);
 
 export const apl = build([
   {
@@ -159,15 +61,16 @@ export const apl = build([
       cnd.and(judgmentCastable, cnd.buffMissing(SPELLS.VANGUARD_BUFF), atMaxHolyPower),
     ),
   },
+  // Spend capped Divine Guidance on Consecration outside of wings instead of overcapping it with
+  // Shield of the Righteous. `always` keeps the Consecration cast that spends the stacks valid.
   {
     spell: SPELLS.CONSECRATION_CAST,
     condition: cnd.always(
       cnd.describe(
         cnd.and(
           judgmentCastable,
-          castIs([SPELLS.SHIELD_OF_THE_RIGHTEOUS]),
-          cnd.hasTalent(TALENTS.DIVINE_GUIDANCE_TALENT),
-          divineGuidanceBeforeCast(5),
+          actualCastIs([SPELLS.SHIELD_OF_THE_RIGHTEOUS]),
+          divineGuidanceCapped,
         ),
         (tense) => (
           <>
@@ -178,9 +81,15 @@ export const apl = build([
       ),
     ),
   },
+  // SotR is never a mistake (it isn't in the filler list), hence `always`.
   {
     spell: SPELLS.SHIELD_OF_THE_RIGHTEOUS,
     condition: cnd.always(atMaxHolyPower),
+  },
+  // Keep standing in Consecration for its buff.
+  {
+    spell: SPELLS.CONSECRATION_CAST,
+    condition: cnd.buffMissing(SPELLS.CONSECRATION_BUFF),
   },
   {
     spell: SPELLS.HAMMER_OF_WRATH_PROTECTION,
@@ -201,7 +110,7 @@ export const apl = build([
   { spell: SPELLS.HAMMER_OF_WRATH_PROTECTION, condition: howCastable },
   {
     spell: SPELLS.JUDGMENT_CAST_PROTECTION,
-    condition: cnd.always(cnd.and(judgmentCastable, judgmentAtMaxCharges)),
+    condition: cnd.and(judgmentCastable, judgmentAtMaxCharges),
   },
   [
     SPELLS.JUDGMENT_CAST_PROTECTION,
