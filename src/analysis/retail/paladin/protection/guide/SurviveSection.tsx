@@ -25,7 +25,7 @@ export default function SurviveSection({
       <ShieldOfTheRighteousSection modules={modules} events={events} info={info} />
       <WordOfGlorySection modules={modules} events={events} info={info} />
       <DefensiveChoiceSection modules={modules} events={events} info={info} />
-      <DefensiveUsageSection />
+      <DefensiveUsageSection modules={modules} events={events} info={info} />
       <DeathReviewSection modules={modules} events={events} info={info} />
       <SurvivalTalentsSection info={info} />
     </Section>

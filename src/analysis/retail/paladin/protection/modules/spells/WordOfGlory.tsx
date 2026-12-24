@@ -16,6 +16,7 @@ import Events, {
 import { Options } from 'parser/core/Module';
 import { ThresholdStyle } from 'parser/core/ParseResults';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
+import ContentMode from '../features/ContentMode';
 
 const OVERHEAL_THRESHOLD = 0.75;
 
@@ -33,12 +34,19 @@ export const WOG_LOW_HP_REACTION_MS = 1000;
 /** Cast and heal/buff events for the same Word of Glory land within this window. */
 const SAME_CAST_WINDOW_MS = 100;
 
-/** Share of Shining Light procs lost (expired or overwritten). Lower is better. */
+/** Share of Shining Light procs lost (expired or overwritten), raid. Lower is better. */
 export const WOG_SHINING_LIGHT_WASTE = { perfect: 0, good: 0.1, ok: 0.25 };
-/** Share of self-cast Word of Glory at high health. Lower is better. */
+/**
+ * Mythic+: stricter. Free heals carry a tank through trash pulls with no tank healer focus, so
+ * every lost proc matters more.
+ */
+export const WOG_SHINING_LIGHT_WASTE_MYTHIC_PLUS = { perfect: 0, good: 0.05, ok: 0.15 };
+/** Share of self-cast Word of Glory at high health. Lower is better. Same in raid and M+. */
 export const WOG_HIGH_HP_CASTS = { perfect: 0.05, good: 0.15, ok: 0.3 };
-/** Number of low-HP moments with Word of Glory ready but unused. Lower is better. */
+/** Number of low-HP moments with Word of Glory ready but unused, raid. Lower is better. */
 export const WOG_MISSED_LOW_HP = { perfect: 0, good: 1, ok: 3 };
+/** Mythic+: stricter. One healer, many dips: an unused Word of Glory at low HP is a likely death. */
+export const WOG_MISSED_LOW_HP_MYTHIC_PLUS = { perfect: 0, good: 0, ok: 2 };
 
 export interface LowerIsBetterThresholds {
   perfect: number;
@@ -85,9 +93,11 @@ export interface LowHpMoment {
 export default class WordOfGlory extends Analyzer {
   static dependencies = {
     holyPowerTracker: HolyPowerTracker,
+    contentMode: ContentMode,
   };
 
-  protected holyPowerTracker!: HolyPowerTracker;
+  declare protected holyPowerTracker: HolyPowerTracker;
+  declare protected contentMode: ContentMode;
 
   // Shining Light procs
   slGained = 0;
@@ -315,8 +325,14 @@ export default class WordOfGlory extends Analyzer {
     return this.slGained === 0 ? 0 : Math.min(1, this.slWasted / this.slGained);
   }
 
+  get slWasteThresholds(): LowerIsBetterThresholds {
+    return this.contentMode.isMythicPlus
+      ? WOG_SHINING_LIGHT_WASTE_MYTHIC_PLUS
+      : WOG_SHINING_LIGHT_WASTE;
+  }
+
   get slPerformance() {
-    return lowerIsBetterPerformance(this.slWastedRatio, WOG_SHINING_LIGHT_WASTE);
+    return lowerIsBetterPerformance(this.slWastedRatio, this.slWasteThresholds);
   }
 
   get highHpSelfCasts() {
@@ -338,8 +354,22 @@ export default class WordOfGlory extends Analyzer {
     );
   }
 
+  get missedLowHpThresholds(): LowerIsBetterThresholds {
+    return this.contentMode.isMythicPlus ? WOG_MISSED_LOW_HP_MYTHIC_PLUS : WOG_MISSED_LOW_HP;
+  }
+
   get missedLowHpPerformance() {
-    return lowerIsBetterPerformance(this.missedLowHpMoments.length, WOG_MISSED_LOW_HP);
+    return lowerIsBetterPerformance(this.missedLowHpMoments.length, this.missedLowHpThresholds);
+  }
+
+  get isMythicPlus() {
+    return this.contentMode.isMythicPlus;
+  }
+
+  /** Word of Glory casts per minute of fight time. */
+  get castsPerMinute() {
+    const minutes = this.owner.fightDuration / 60000;
+    return minutes > 0 ? this.totalCasts / minutes : 0;
   }
 
   get overhealSuggestion() {

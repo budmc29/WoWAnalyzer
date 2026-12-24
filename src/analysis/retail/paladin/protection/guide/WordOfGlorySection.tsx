@@ -10,6 +10,7 @@ import PassFailBar from 'interface/guide/components/PassFailBar';
 import PerformanceStrongWithTooltip from 'interface/PerformanceStrongWithTooltip';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
+import BenchmarkNote, { formatBenchmarkPercent } from './BenchmarkNote';
 import {
   LowerIsBetterThresholds,
   WOG_HIGH_HP_CASTS,
@@ -17,8 +18,6 @@ import {
   WOG_HOLY_POWER_COST,
   WOG_LOW_HP_REACTION_MS,
   WOG_LOW_HP_THRESHOLD,
-  WOG_MISSED_LOW_HP,
-  WOG_SHINING_LIGHT_WASTE,
 } from '../modules/spells/WordOfGlory';
 
 const cellStyle = { padding: '0 1em 0.5em 0', verticalAlign: 'middle' } as const;
@@ -51,6 +50,7 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
   const goodSelfCasts = selfCasts - wog.highHpSelfCasts.length;
   const highHp = formatPercentage(WOG_HIGH_HP_THRESHOLD, 0);
   const lowHp = formatPercentage(WOG_LOW_HP_THRESHOLD, 0);
+  const benchmarkContext = modules.contentMode.benchmarkContext;
 
   return (
     <SubSection title="Word of Glory">
@@ -73,6 +73,20 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
             <SpellLink spell={SPELLS.WORD_OF_GLORY} /> right away; that heal is often what keeps you
             alive until your healers catch up.
           </p>
+          {wog.isMythicPlus ? (
+            <p>
+              <strong>Mythic+:</strong> self-healing matters more here. One healer covers five
+              players, so your own <SpellLink spell={SPELLS.WORD_OF_GLORY} /> and Leech do a lot of
+              the work on big pulls. Wasted procs and unused heals at low health are graded more
+              strictly than in raid.
+            </p>
+          ) : (
+            <p>
+              <strong>Raid:</strong> healers watch the tanks closely, so{' '}
+              <SpellLink spell={SPELLS.WORD_OF_GLORY} /> is a top-up for tank hits and debuff
+              stacks. Use free procs before they're lost and keep one for when you drop low.
+            </p>
+          )}
         </Explanation>
         <RoundedPanel>
           <table>
@@ -87,7 +101,7 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                     tooltip={
                       <>
                         Procs lost (expired or overwritten):
-                        {thresholdTooltip(WOG_SHINING_LIGHT_WASTE, true)}
+                        {thresholdTooltip(wog.slWasteThresholds, true)}
                       </>
                     }
                   >
@@ -119,6 +133,11 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                   >
                     {goodSelfCasts} / {selfCasts}
                   </PerformanceStrongWithTooltip>
+                  <BenchmarkNote
+                    context={benchmarkContext}
+                    metric="wogAbove70Pct"
+                    format={(v) => `${formatBenchmarkPercent(v)} above ${highHp}%`}
+                  />
                 </td>
                 <td style={cellStyle}>
                   {selfCasts > 0 && <PassFailBar pass={goodSelfCasts} total={selfCasts} />}
@@ -135,7 +154,7 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                     tooltip={
                       <>
                         Only dips that lasted at least {WOG_LOW_HP_REACTION_MS / 1000} sec count.
-                        {thresholdTooltip(WOG_MISSED_LOW_HP, false)}
+                        {thresholdTooltip(wog.missedLowHpThresholds, false)}
                       </>
                     }
                   >
@@ -146,6 +165,12 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
               </tr>
             </tbody>
           </table>
+          <p>
+            <small>
+              {wog.totalCasts} casts, {wog.castsPerMinute.toFixed(2)} per minute
+              <BenchmarkNote context={benchmarkContext} metric="wogCpm" />.
+            </small>
+          </p>
           {missed.length > 0 && (
             <p>
               <small>

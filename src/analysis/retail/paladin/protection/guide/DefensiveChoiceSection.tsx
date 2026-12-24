@@ -72,6 +72,25 @@ export default function DefensiveChoiceSection({
             Kings halves the damage you take: save it for the biggest hits, and don't stack both on
             the same small hit if that leaves you with nothing for the next big one.
           </p>
+          {choice.isMythicPlus ? (
+            <p>
+              <strong>Mythic+:</strong> plan one major defensive per big pull. Press it as the pack
+              lands, while every mob is still alive and hitting you, and let the next one come back
+              before the next big pull.
+            </p>
+          ) : (
+            <p>
+              <strong>Raid:</strong> boss tank hits come on a timer. Plan a defensive for each one
+              in advance instead of reacting after you drop low.
+              {choice.hasKnownTankHits && (
+                <>
+                  {' '}
+                  Hits marked <em>known tank hit</em> are this boss's listed tank busters: taking
+                  one with nothing up always counts against you.
+                </>
+              )}
+            </p>
+          )}
           <p>
             Below are your biggest hits (the top {formatPercentage(BIG_HIT_SHARE, 0)}% by damage, at
             least {formatNumber(choice.bigHitCutoff)} each) with what was up and what was ready.
@@ -85,7 +104,14 @@ export default function DefensiveChoiceSection({
             <strong>{choice.adHeldWindows.length}</strong> times{' '}
             <SpellLink spell={TALENTS.ARDENT_DEFENDER_TALENT} /> sat ready for more than{' '}
             {AD_HELD_THRESHOLD_MS / 1000}s, <strong>{choice.wastedStacks.length}</strong> times both
-            were stacked on small damage before a big hit.
+            were stacked on small damage before a big hit
+            {choice.hasKnownTankHits && (
+              <>
+                , <strong>{choice.knownTankHitsUncovered.length}</strong> other known tank hits with
+                nothing up
+              </>
+            )}
+            .
           </p>
           {choice.adHeldWindows.length > 0 && (
             <p>
@@ -134,6 +160,12 @@ export default function DefensiveChoiceSection({
                   <td style={cellStyle}>{time(hit.timestamp)}</td>
                   <td style={cellStyle}>
                     <SpellLink spell={abilityToSpell(hit.ability)}>{hit.ability.name}</SpellLink>
+                    {hit.knownTankHit && (
+                      <>
+                        {' '}
+                        <small>(known tank hit)</small>
+                      </>
+                    )}
                   </td>
                   <td style={cellStyle}>{formatNumber(hit.amount)}</td>
                   <td style={cellStyle}>{activeLabel(hit)}</td>

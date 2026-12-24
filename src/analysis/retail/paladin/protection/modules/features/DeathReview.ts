@@ -9,6 +9,7 @@ import DEFENSIVE_BUFFS from 'parser/shared/modules/DEFENSIVE_BUFFS';
 import DeathRecapTracker from 'parser/shared/modules/DeathRecapTracker';
 import SpellUsable from 'parser/shared/modules/SpellUsable';
 import { HolyPowerTracker } from 'analysis/retail/paladin/shared';
+import ContentMode from './ContentMode';
 
 /** How far back from the death we look at damage taken. */
 export const DEATH_WINDOW_MS = 5000;
@@ -135,12 +136,14 @@ class DeathReview extends Analyzer {
     spellUsable: SpellUsable,
     abilities: Abilities,
     holyPowerTracker: HolyPowerTracker,
+    contentMode: ContentMode,
   };
 
-  protected deathRecapTracker!: DeathRecapTracker;
-  protected spellUsable!: SpellUsable;
-  protected abilities!: Abilities;
-  protected holyPowerTracker!: HolyPowerTracker;
+  declare protected deathRecapTracker: DeathRecapTracker;
+  declare protected spellUsable: SpellUsable;
+  declare protected abilities: Abilities;
+  declare protected holyPowerTracker: HolyPowerTracker;
+  declare protected contentMode: ContentMode;
 
   deaths: DeathReviewEntry[] = [];
   private lastSnapshot: Snapshot | null = null;
@@ -276,6 +279,10 @@ class DeathReview extends Analyzer {
     this.deaths.push(entry);
   }
 
+  get isMythicPlus() {
+    return this.contentMode.isMythicPlus;
+  }
+
   private spellName(id: number): string {
     return SPELL_NAMES[id] ?? `spell ${id}`;
   }
@@ -328,7 +335,11 @@ class DeathReview extends Analyzer {
     }
     return {
       verdict: 'unlucky',
-      explanation: `Everything was on cooldown or already active and you still took ${pct(d.totalDamage)}% of your max HP in ${DEATH_WINDOW_MS / 1000}s. Ask for an external or plan cooldowns around this spike.`,
+      explanation: `Everything was on cooldown or already active and you still took ${pct(d.totalDamage)}% of your max HP in ${DEATH_WINDOW_MS / 1000}s. ${
+        this.contentMode.isMythicPlus
+          ? 'Kite or line of sight the pack until a defensive is back, or pull smaller when your cooldowns are down.'
+          : 'Ask for an external or plan cooldowns around this spike.'
+      }`,
     };
   }
 }

@@ -1,11 +1,20 @@
+import { formatDuration } from 'common/format';
 import SPELLS from 'common/SPELLS/paladin';
 import Spell from 'common/SPELLS/Spell';
 import TALENTS from 'common/TALENTS/paladin';
-import { SubSection, useInfo } from 'interface/guide';
+import { SpellLink } from 'interface';
+import { GuideProps, PerformanceMark, SubSection } from 'interface/guide';
 import CastEfficiencyPanel from 'interface/guide/components/CastEfficiencyPanel';
 import Explanation from 'interface/guide/components/Explanation';
 import Combatant from 'parser/core/Combatant';
+import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import { getLayOnHandsSpell } from 'analysis/retail/paladin/shared/constants';
+import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
+import BenchmarkNote from './BenchmarkNote';
+import {
+  BIG_PULL_MIN_ENEMIES,
+  MajorDefensiveKey,
+} from 'analysis/retail/paladin/protection/modules/features/DefensivesPerPull';
 
 /**
  * Spells to list, each as the id its `Abilities` entry is keyed on. Holy Bulwark is listed as
@@ -28,11 +37,118 @@ const defensiveSpells = (combatant: Combatant): Spell[] => [
     : []),
 ];
 
+const MAJOR_SPELLS: Record<MajorDefensiveKey, Spell> = {
+  ad: TALENTS.ARDENT_DEFENDER_TALENT,
+  goak: TALENTS.GUARDIAN_OF_ANCIENT_KINGS_TALENT,
+  sentinel: SPELLS.SENTINEL,
+};
+
+const cellStyle = { padding: '0 1em 0.25em 0', verticalAlign: 'top' } as const;
+
+/** Top-10 benchmark metric per defensive, where the benchmark file has one. */
+const BENCHMARK_METRIC: Partial<Record<MajorDefensiveKey, 'adCpm' | 'goakCpm'>> = {
+  ad: 'adCpm',
+  goak: 'goakCpm',
+};
+
+/**
+ * Major defensive casts per minute (raid and M+) and, in Mythic+, per dungeon pull. Without a
+ * pull list, the per-minute line stands in for "per pull".
+ */
+function DefensivesPerPullPanel({ modules, info }: GuideProps<typeof CombatLogParser>) {
+  const perPull = modules.defensivesPerPull;
+  if (!perPull.active) {
+    return null;
+  }
+  const context = modules.contentMode.benchmarkContext;
+  const spells = perPull.tracked.map((key) => ({ key, spell: MAJOR_SPELLS[key] }));
+  const perMinute = (
+    <p>
+      <strong>Casts per minute:</strong>{' '}
+      {spells.map(({ key, spell }, idx) => {
+        const metric = BENCHMARK_METRIC[key];
+        return (
+          <span key={key}>
+            {idx > 0 && ', '}
+            <SpellLink spell={spell} /> {perPull.castsPerMinute(key).toFixed(2)}
+            {metric && <BenchmarkNote context={context} metric={metric} />}
+          </span>
+        );
+      })}
+      .
+      {perPull.isMythicPlus && !perPull.hasPulls && (
+        <small> This log has no pull list, so casts per minute stand in for casts per pull.</small>
+      )}
+    </p>
+  );
+
+  if (!perPull.isMythicPlus || !perPull.hasPulls) {
+    return perMinute;
+  }
+
+  const missed = perPull.bigPullsWithoutDefensive;
+  return (
+    <>
+      {perMinute}
+      <p>
+        <strong>Major defensives per pull.</strong> Big pulls (a boss, or at least{' '}
+        {BIG_PULL_MIN_ENEMIES} enemies) should get at least one.{' '}
+        <PerformanceMark
+          perf={missed.length === 0 ? QualitativePerformance.Good : QualitativePerformance.Fail}
+        />{' '}
+        <strong>{missed.length}</strong> of {perPull.bigPulls.length} big pulls had a major
+        defensive ready and you pressed none.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style={cellStyle}>Pull</th>
+            <th style={cellStyle}>Start</th>
+            <th style={cellStyle}>Enemies</th>
+            {spells.map(({ key, spell }) => (
+              <th key={key} style={cellStyle}>
+                <SpellLink spell={spell} />
+              </th>
+            ))}
+            <th style={cellStyle} />
+          </tr>
+        </thead>
+        <tbody>
+          {perPull.pulls.map((pull) => {
+            const flagged = missed.includes(pull);
+            return (
+              <tr key={pull.id}>
+                <td style={cellStyle}>{pull.isBig ? <strong>{pull.name}</strong> : pull.name}</td>
+                <td style={cellStyle}>{formatDuration(pull.start - info.fightStart)}</td>
+                <td style={cellStyle}>{pull.isBoss ? 'boss' : (pull.enemies ?? '?')}</td>
+                {spells.map(({ key }) => (
+                  <td key={key} style={cellStyle}>
+                    {pull.casts[key]}
+                  </td>
+                ))}
+                <td style={cellStyle}>
+                  {flagged && (
+                    <>
+                      <PerformanceMark perf={QualitativePerformance.Fail} /> big pull, nothing
+                      pressed
+                    </>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
 /**
  * Casts used vs possible casts for each major defensive over the selected fight (or pull).
+ * In Mythic+ it also shows the major defensives pressed per dungeon pull.
  */
-export default function DefensiveUsageSection() {
-  const info = useInfo();
+export default function DefensiveUsageSection(props: GuideProps<typeof CombatLogParser>) {
+  const { info } = props;
   if (!info?.combatant) {
     return null;
   }
@@ -47,6 +163,7 @@ export default function DefensiveUsageSection() {
           {TALENTS.HOLY_ARMAMENTS_PROTECTION_TALENT.name}.
         </p>
       </Explanation>
+      <DefensivesPerPullPanel {...props} />
       {defensiveSpells(info.combatant).map((spell) => (
         <CastEfficiencyPanel key={spell.id} spell={spell} useSpellLink useThresholds />
       ))}

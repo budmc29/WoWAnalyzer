@@ -14,6 +14,7 @@ import PerformancePercentage from 'analysis/retail/demonhunter/shared/guide/Perf
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import uptimeBarSubStatistic from 'parser/ui/UptimeBarSubStatistic';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
+import BenchmarkNote, { formatBenchmarkPercent } from './BenchmarkNote';
 
 function HitTooltipContent({ hit }: { hit: TrackedHit }) {
   const info = useInfo()!;
@@ -93,8 +94,15 @@ export default function ShieldOfTheRighteousSection({
           </p>
           <strong>
             Uptime: {formatPercentage(sotr.uptimePercent, 1)}% of the fight. You covered{' '}
-            {sotr.sotrHits} / {sotr.totalHits} physical hits.
+            {sotr.sotrHits} / {sotr.totalHits} physical hits (
+            {formatPercentage(sotr.coveredHitRatio, 0)}%)
           </strong>
+          <BenchmarkNote
+            context={modules.contentMode.benchmarkContext}
+            metric="sotrCoverage"
+            format={formatBenchmarkPercent}
+          />
+          <strong>.</strong>
           {uptimeBar}
           <strong>Physical hits taken</strong>{' '}
           <small>

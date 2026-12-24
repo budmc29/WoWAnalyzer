@@ -8,6 +8,7 @@ import {
   DeathReviewEntry,
   DeathVerdict,
 } from 'analysis/retail/paladin/protection/modules/features/DeathReview';
+import BenchmarkNote from './BenchmarkNote';
 
 const VERDICT_PERF: Record<DeathVerdict, QualitativePerformance> = {
   avoidable: QualitativePerformance.Fail,
@@ -84,6 +85,28 @@ export default function DeathReviewSection({ modules }: GuideProps<typeof Combat
   const deaths = modules.deathReview.deaths;
   return (
     <SubSection title="Deaths">
+      <p>
+        {modules.deathReview.isMythicPlus ? (
+          <>
+            <strong>Mythic+:</strong> most tank deaths happen at the start of a big pull or on a
+            boss's tank hit. Have a major defensive ready for each big pull, and kite when your
+            cooldowns are down.
+          </>
+        ) : (
+          <>
+            <strong>Raid:</strong> most tank deaths come from a known tank hit or a stacking debuff.
+            Plan a defensive for each tank hit on the boss timer and taunt-swap on time.
+          </>
+        )}
+      </p>
+      <p>
+        <strong>Deaths: {deaths.length}</strong>
+        <BenchmarkNote
+          context={modules.contentMode.benchmarkContext}
+          metric="deaths"
+          format={(v) => v.toFixed(1)}
+        />
+      </p>
       {deaths.length === 0 ? (
         <p>No deaths - nice.</p>
       ) : (

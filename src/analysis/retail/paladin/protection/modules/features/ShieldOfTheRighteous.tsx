@@ -1,4 +1,3 @@
-import { isMythicPlus } from 'common/isMythicPlus';
 import { formatPercentage, formatThousands } from 'common/format';
 import SPELLS from 'common/SPELLS';
 import { SpellIcon } from 'interface';
@@ -12,6 +11,7 @@ import { shouldIgnore } from 'parser/shared/modules/hit-tracking/utilities';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import StatisticBox, { STATISTIC_ORDER } from 'parser/ui/StatisticBox';
 import { Uptime } from 'parser/ui/UptimeBar';
+import ContentMode from './ContentMode';
 
 /**
  * Share of armor-mitigated (direct physical) hits that may land without Shield of the
@@ -50,9 +50,11 @@ export type SotrTrackedHit = TrackedHit & { covered: boolean };
 class ShieldOfTheRighteous extends Analyzer {
   static dependencies = {
     enemies: Enemies,
+    contentMode: ContentMode,
   };
 
-  protected enemies!: Enemies;
+  declare protected enemies: Enemies;
+  declare protected contentMode: ContentMode;
 
   /** Every direct physical hit taken, in order. */
   hits: SotrTrackedHit[] = [];
@@ -104,7 +106,7 @@ class ShieldOfTheRighteous extends Analyzer {
   }
 
   get isMythicPlus() {
-    return isMythicPlus(this.owner.fight);
+    return this.contentMode.isMythicPlus;
   }
 
   get unmitigatedThresholds(): UnmitigatedHitThresholds {

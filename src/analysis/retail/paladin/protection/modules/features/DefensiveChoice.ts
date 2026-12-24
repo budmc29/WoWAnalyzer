@@ -4,6 +4,7 @@ import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
 import Events, { Ability, CastEvent, DamageEvent } from 'parser/core/Events';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import SpellUsable from './SpellUsable';
+import ContentMode from './ContentMode';
 
 /** Share of hits (by damage) that count as "big hits". */
 export const BIG_HIT_SHARE = 0.05;
@@ -34,6 +35,8 @@ export interface TrackedDamage {
   sotrActive: boolean;
   adReady: boolean;
   goakReady: boolean;
+  /** Raid only: the ability is one of the boss's listed tank hits (`softMitigationChecks`). */
+  knownTankHit: boolean;
 }
 
 export interface BigHit extends TrackedDamage {
@@ -67,9 +70,11 @@ export interface WastedStack {
 export default class DefensiveChoice extends Analyzer {
   static dependencies = {
     spellUsable: SpellUsable,
+    contentMode: ContentMode,
   };
 
-  protected spellUsable!: SpellUsable;
+  declare protected spellUsable: SpellUsable;
+  declare protected contentMode: ContentMode;
 
   readonly hasAd: boolean;
   readonly hasGoak: boolean;
@@ -82,6 +87,11 @@ export default class DefensiveChoice extends Analyzer {
   /** Big hits taken with nothing major up while GoAK was ready. */
   goakMissedHits: BigHit[] = [];
   wastedStacks: WastedStack[] = [];
+  /**
+   * Raid: big hits from the boss's known tank hits taken with no major defensive up. These are on
+   * the timer, so they count as a flag even when everything was on cooldown.
+   */
+  knownTankHitsUncovered: BigHit[] = [];
   /** Smallest hit that still counts as a big hit. */
   bigHitCutoff = 0;
 
@@ -125,6 +135,7 @@ export default class DefensiveChoice extends Analyzer {
       sotrActive: combatant.hasBuff(SPELLS.SHIELD_OF_THE_RIGHTEOUS_BUFF.id, ts),
       adReady,
       goakReady,
+      knownTankHit: this.contentMode.isKnownTankHit(event.ability.guid),
     });
     this.trackAdHeld(ts, adReady);
   }
@@ -216,8 +227,12 @@ export default class DefensiveChoice extends Analyzer {
       }
       // A big hit settles any earlier stacks: either it was covered or it was flagged above.
       pendingStacks.length = 0;
-      if (bigHit.goakReady && !hit.adActive && !hit.goakActive && !hit.sentinelActive) {
+      const nothingMajorUp = !hit.adActive && !hit.goakActive && !hit.sentinelActive;
+      if (bigHit.goakReady && nothingMajorUp) {
         this.goakMissedHits.push(bigHit);
+      } else if (hit.knownTankHit && nothingMajorUp && !afterWastedStack) {
+        // Not already flagged as a GoAK miss or a wasted stack: count it once here.
+        this.knownTankHitsUncovered.push(bigHit);
       }
       this.bigHits.push(bigHit);
     });
@@ -257,6 +272,13 @@ export default class DefensiveChoice extends Analyzer {
         verdictKind: 'bad',
       };
     }
+    if (hit.knownTankHit) {
+      return {
+        verdict:
+          'Known tank hit on the boss timer with nothing up - plan a defensive for every cast of it.',
+        verdictKind: 'bad',
+      };
+    }
     return {
       verdict: 'Both were on cooldown - plan them for hits like this next time.',
       verdictKind: 'neutral',
@@ -264,7 +286,21 @@ export default class DefensiveChoice extends Analyzer {
   }
 
   get flagCount(): number {
-    return this.goakMissedHits.length + this.adHeldWindows.length + this.wastedStacks.length;
+    return (
+      this.goakMissedHits.length +
+      this.adHeldWindows.length +
+      this.wastedStacks.length +
+      this.knownTankHitsUncovered.length
+    );
+  }
+
+  get isMythicPlus() {
+    return this.contentMode.isMythicPlus;
+  }
+
+  /** Raid boss defines its tank hits, so known-hit grading applies. */
+  get hasKnownTankHits() {
+    return this.contentMode.knownTankHitIds.size > 0;
   }
 
   get performance(): QualitativePerformance {

@@ -3,6 +3,7 @@ import { apolex, Baloop, emallson, Theo } from 'CONTRIBUTORS';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 24), 'Survive section now adapts to raid or Mythic+: stricter Word of Glory grading and defensives per pull in Mythic+, known boss tank hits graded stricter in raid, mode-specific tips, and room for a "top 10 median" next to each grade once benchmark data is added. Fixed a crash when loading any report.', Theo),
   change(date(2026, 12, 24), 'Added a death review: damage in the last 5 seconds, what was active and ready, and whether each death was avoidable, unlucky or a mechanic.', Theo),
   change(date(2026, 12, 24), 'Added an "Ardent Defender or Kings?" check: your biggest hits with what was active and ready, flagging Guardian of Ancient Kings left unused, Ardent Defender held over 30 seconds and both stacked on small damage.', Theo),
   change(date(2026, 12, 24), 'Added a Survive section at the top of the Guide: Shield of the Righteous coverage of physical hits (graded at 90% in raid and 95% in Mythic+) with the biggest unmitigated hits charted, and Word of Glory grading for Shining Light procs, high-health casts and missed low-health moments.', Theo),
