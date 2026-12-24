@@ -26,7 +26,9 @@ const isHeal = (event: AnyEvent): event is HealEvent => event.type === EventType
 
 /**
  * Lay on Hands (633, or 471195 with Empyreal Ward) heals the target, you or an ally, to full.
- * 10 min cooldown (Wowhead spell data, 24 Dec 2026).
+ * 10 min cooldown (Wowhead spell data, 24 Dec 2026), 7 min with Unbreakable Spirit, and 15 sec
+ * shorter for each Armament that fades with Laying Down Arms (see Abilities.tsx and
+ * talents/LayingDownArms.ts).
  *
  * It is a heal, not a buff, so the window runs from the cast to its heal on the same target and
  * the "mitigation" is the effective heal (amount + absorbed, not overheal). The heal is recorded

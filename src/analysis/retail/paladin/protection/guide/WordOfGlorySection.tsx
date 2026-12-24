@@ -153,7 +153,8 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                     performance={wog.missedLowHpPerformance}
                     tooltip={
                       <>
-                        Only dips that lasted at least {WOG_LOW_HP_REACTION_MS / 1000} sec count.
+                        Only dips where Word of Glory was ready for at least{' '}
+                        {WOG_LOW_HP_REACTION_MS / 1000} sec count.
                         {thresholdTooltip(wog.missedLowHpThresholds, false)}
                       </>
                     }

@@ -14,6 +14,8 @@ import type {
   BenchmarkMedians,
   Benchmarks,
 } from '../../src/analysis/retail/paladin/protection/benchmarks/types';
+// Same list the Guide's `shouldIgnore` uses for SotR coverage (a plain number[] with no imports).
+import IGNORED_ABILITIES from '../../src/parser/shared/modules/hit-tracking/IgnoredAbilities';
 
 const TOKEN_URL = 'https://www.warcraftlogs.com/oauth/token';
 const API_URL = 'https://www.warcraftlogs.com/api/v2/client';
@@ -304,7 +306,7 @@ const FIGHT_QUERY = `
 query Fight($code: String!, $fightId: Int!) {
   reportData {
     report(code: $code) {
-      fights(fightIDs: [$fightId]) { id startTime endTime }
+      fights(fightIDs: [$fightId]) { id startTime endTime enemyNPCs { id } }
       masterData {
         actors(type: "Player") { id name server subType }
         abilities { gameID type }
@@ -441,6 +443,32 @@ function isWithin(intervals: [number, number][], timestamp: number): boolean {
   return intervals.some(([start, end]) => timestamp >= start && timestamp < end);
 }
 
+/**
+ * Keeps the heals that pair with a cast within `windowMs`, in either order. Each cast is used at
+ * most once: a heal takes the nearest unused cast in the window.
+ */
+function pairOneToOne(heals: WclEvent[], casts: WclEvent[], windowMs: number): WclEvent[] {
+  const sortedCasts = [...casts].sort((a, b) => a.timestamp - b.timestamp);
+  const used = new Set<number>();
+  const paired: WclEvent[] = [];
+  for (const heal of [...heals].sort((a, b) => a.timestamp - b.timestamp)) {
+    let best = -1;
+    let bestGap = Infinity;
+    sortedCasts.forEach((cast, idx) => {
+      const gap = Math.abs(cast.timestamp - heal.timestamp);
+      if (!used.has(idx) && gap <= windowMs && gap < bestGap) {
+        best = idx;
+        bestGap = gap;
+      }
+    });
+    if (best >= 0) {
+      used.add(best);
+      paired.push(heal);
+    }
+  }
+  return paired;
+}
+
 function round(value: number, digits = 2): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
@@ -454,7 +482,12 @@ async function computeFightMetrics(
   const fightData = await query<{
     reportData: {
       report: {
-        fights: { id: number; startTime: number; endTime: number }[];
+        fights: {
+          id: number;
+          startTime: number;
+          endTime: number;
+          enemyNPCs?: { id: number }[] | null;
+        }[];
         masterData: { actors: Actor[]; abilities: { gameID: number; type: string | number }[] };
       };
     };
@@ -510,13 +543,20 @@ async function computeFightMetrics(
   );
 
   // SotR coverage: direct (non-tick) physical hits only, since armor does not reduce bleeds.
-  // Zero-damage hits (dodges, parries, misses) are skipped, as in the Guide.
+  // Zero-damage hits (dodges, parries, misses) are skipped, as in the Guide. Like the Guide's
+  // `shouldIgnore`, only hits from the fight's enemy NPCs count (no friendly or environmental
+  // sources, sourceID -1) and abilities on the shared ignore list are left out.
+  const enemyIds = new Set((fight.enemyNPCs ?? []).map((npc) => npc.id));
+  const ignoredAbilities = new Set(IGNORED_ABILITIES);
   const sotrIntervals = buffIntervals(sotrBuffs, actor.id, startTime, endTime);
   const physicalHits = hits.filter(
     (event) =>
       !event.tick &&
       (event.amount ?? 0) + (event.absorbed ?? 0) > 0 &&
+      event.sourceID !== undefined &&
+      enemyIds.has(event.sourceID) &&
       event.abilityGameID !== undefined &&
+      !ignoredAbilities.has(event.abilityGameID) &&
       physicalAbilities.has(event.abilityGameID),
   );
   const coveredHits = physicalHits.filter((event) => isWithin(sotrIntervals, event.timestamp));
@@ -526,18 +566,20 @@ async function computeFightMetrics(
     playerCasts.filter((event) => event.abilityGameID === spellId);
   const wogCasts = castsOf(WORD_OF_GLORY);
   // High-HP share, as in WordOfGlory.tsx: self-heals paired with a cast (procs without a cast and
-  // heals on allies are left out), graded on health before the heal landed.
-  const wogSelfHeals = wogHeals.filter(
-    (event) =>
-      event.type === 'heal' &&
-      event.sourceID === actor.id &&
-      event.targetID === actor.id &&
-      event.hitPoints !== undefined &&
-      event.maxHitPoints !== undefined &&
-      event.maxHitPoints > 0 &&
-      wogCasts.some(
-        (cast) => Math.abs(cast.timestamp - event.timestamp) <= WOG_SAME_CAST_WINDOW_MS,
-      ),
+  // heals on allies are left out), graded on health before the heal landed. Each cast pairs with
+  // at most one self-heal, whichever event comes first.
+  const wogSelfHeals = pairOneToOne(
+    wogHeals.filter(
+      (event) =>
+        event.type === 'heal' &&
+        event.sourceID === actor.id &&
+        event.targetID === actor.id &&
+        event.hitPoints !== undefined &&
+        event.maxHitPoints !== undefined &&
+        event.maxHitPoints > 0,
+    ),
+    wogCasts,
+    WOG_SAME_CAST_WINDOW_MS,
   );
   const wogHighHp = wogSelfHeals.filter(
     (event) =>

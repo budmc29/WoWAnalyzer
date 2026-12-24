@@ -132,7 +132,8 @@ class Abilities extends CoreAbilities {
         spell: SPELLS.LAY_ON_HANDS_EMPYREAL_WARD.id,
         isDefensive: true,
         category: SPELL_CATEGORY.DEFENSIVE,
-        cooldown: 600,
+        // Unbreakable Spirit: 30% shorter. Laying Down Arms is applied in LayingDownArms.ts.
+        cooldown: 600 * (combatant.hasTalent(TALENTS.UNBREAKABLE_SPIRIT_TALENT) ? 0.7 : 1),
         castEfficiency: {
           suggestion: true,
           recommendedEfficiency: 0.1,
@@ -236,7 +237,8 @@ class Abilities extends CoreAbilities {
       {
         spell: TALENTS.LAY_ON_HANDS_TALENT.id,
         category: SPELL_CATEGORY.DEFENSIVE,
-        cooldown: 600,
+        // Unbreakable Spirit: 30% shorter. Laying Down Arms is applied in LayingDownArms.ts.
+        cooldown: 600 * (combatant.hasTalent(TALENTS.UNBREAKABLE_SPIRIT_TALENT) ? 0.7 : 1),
         gcd: null,
       },
       {

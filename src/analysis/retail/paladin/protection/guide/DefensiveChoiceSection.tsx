@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { abilityToSpell } from 'common/abilityToSpell';
 import { formatDuration, formatNumber, formatPercentage } from 'common/format';
 import TALENTS from 'common/TALENTS/paladin';
@@ -15,7 +16,10 @@ import {
   HitVerdictKind,
 } from '../modules/features/DefensiveChoice';
 
-/** Rows shown in the table; the biggest hits are kept, then listed in time order. */
+/**
+ * Rows shown in the table before "Show all"; the biggest hits are kept, then listed in time
+ * order. Every graded hit can still be opened with the toggle.
+ */
 const MAX_TABLE_ROWS = 15;
 
 const cellStyle = { padding: '0 1em 0.5em 0', verticalAlign: 'top' } as const;
@@ -45,15 +49,18 @@ export default function DefensiveChoiceSection({
   modules,
   info,
 }: GuideProps<typeof CombatLogParser>) {
+  const [showAll, setShowAll] = useState(false);
   const choice = modules.defensiveChoice;
-  if (!choice.active) {
+  if (!choice?.active) {
     return null;
   }
 
-  const rows = [...choice.bigHits]
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, MAX_TABLE_ROWS)
-    .sort((a, b) => a.timestamp - b.timestamp);
+  const truncated = !showAll && choice.bigHits.length > MAX_TABLE_ROWS;
+  const rows = (
+    truncated
+      ? [...choice.bigHits].sort((a, b) => b.amount - a.amount).slice(0, MAX_TABLE_ROWS)
+      : [...choice.bigHits]
+  ).sort((a, b) => a.timestamp - b.timestamp);
   const time = (timestamp: number) => formatDuration(timestamp - info.fightStart);
 
   return (
@@ -139,11 +146,11 @@ export default function DefensiveChoiceSection({
               </small>
             </p>
           )}
-          {choice.knownTankHitsUncovered.length > 0 && (
+          {choice.goakMissedHits.length > 0 && (
             <p>
               <small>
-                Known tank hits with nothing major up:{' '}
-                {choice.knownTankHitsUncovered.map((hit, idx) => (
+                <SpellLink spell={TALENTS.GUARDIAN_OF_ANCIENT_KINGS_TALENT} /> ready, nothing up:{' '}
+                {choice.goakMissedHits.map((hit, idx) => (
                   <span key={`${hit.timestamp}-${hit.ability.guid}`}>
                     {idx > 0 && ', '}
                     {time(hit.timestamp)}{' '}
@@ -151,6 +158,22 @@ export default function DefensiveChoiceSection({
                     {formatNumber(hit.amount)})
                   </span>
                 ))}
+              </small>
+            </p>
+          )}
+          {choice.knownTankHitsNothingUp.length > 0 && (
+            <p>
+              <small>
+                Known tank hits with nothing major up:{' '}
+                {choice.knownTankHitsNothingUp.map((hit, idx) => (
+                  <span key={`${hit.timestamp}-${hit.ability.guid}`}>
+                    {idx > 0 && ', '}
+                    {time(hit.timestamp)}{' '}
+                    <SpellLink spell={abilityToSpell(hit.ability)}>{hit.ability.name}</SpellLink> (
+                    {formatNumber(hit.amount)})
+                  </span>
+                ))}
+                . Each one counts once in the grade, even if it is also listed above.
               </small>
             </p>
           )}
@@ -192,10 +215,24 @@ export default function DefensiveChoiceSection({
               ))}
             </tbody>
           </table>
-          {choice.bigHits.length > rows.length && (
-            <small>
-              Showing the {rows.length} biggest of {choice.bigHits.length} big hits.
-            </small>
+          {choice.bigHits.length > MAX_TABLE_ROWS && (
+            <p>
+              <small>
+                {truncated
+                  ? `Showing the ${rows.length} biggest of ${choice.bigHits.length} big hits. `
+                  : `Showing all ${choice.bigHits.length} big hits. `}
+                <button
+                  type="button"
+                  className="btn btn-link btn-xs"
+                  style={{ padding: 0, verticalAlign: 'baseline' }}
+                  onClick={() => setShowAll((value) => !value)}
+                >
+                  {truncated
+                    ? `Show all ${choice.bigHits.length}`
+                    : `Show the ${MAX_TABLE_ROWS} biggest`}
+                </button>
+              </small>
+            </p>
           )}
         </>
       )}

@@ -28,8 +28,9 @@ export const WOG_LOW_HP_THRESHOLD = 0.35;
 /** Holy Power needed for a paid Word of Glory. */
 export const WOG_HOLY_POWER_COST = 3;
 /**
- * Dips below the low-HP line that heal back faster than this are not counted:
- * nobody can react that fast, and the healers already fixed it.
+ * A dip only counts as a missed Word of Glory when WoG was castable for at least this long during
+ * it. Measured from when WoG became usable (Holy Power or a free proc), not from the start of
+ * the dip: nobody can react faster, and a proc just before the healers fix it is not a miss.
  */
 export const WOG_LOW_HP_REACTION_MS = 1000;
 /** Cast and heal/buff events for the same Word of Glory land within this window. */
@@ -85,9 +86,16 @@ export interface LowHpMoment {
   available: boolean;
   /** How it was available the first time we saw it castable. */
   availableVia?: 'free' | 'holyPower';
+  /** When Word of Glory first became castable during the dip. */
+  availableAt?: number;
+  /** Total time (ms) Word of Glory was castable during the dip. */
+  availableMs: number;
   /** A Word of Glory was cast during the dip. */
   used: boolean;
-  /** The dip lasted long enough to react to it. */
+  /**
+   * There was time to react: WoG was castable for at least WOG_LOW_HP_REACTION_MS, or, if it never
+   * was, the dip itself lasted that long.
+   */
   reactable: boolean;
 }
 
@@ -127,6 +135,8 @@ export default class WordOfGlory extends Analyzer {
   private pendingCast?: { timestamp: number; free: boolean; moment?: LowHpMoment };
   private pendingSelfHeal?: { timestamp: number; hpBefore: number; moment?: LowHpMoment };
   private currentLowHp?: LowHpMoment;
+  /** Start of the current stretch of WoG being castable inside the open dip. */
+  private availableFrom?: number;
 
   constructor(options: Options) {
     super(options);
@@ -159,6 +169,22 @@ export default class WordOfGlory extends Analyzer {
     this.addEventListener(Events.heal.spell(SPELLS.WORD_OF_GLORY).by(SELECTED_PLAYER), this.heal);
     this.addEventListener(Events.damage.to(SELECTED_PLAYER), this.trackHp);
     this.addEventListener(Events.heal.to(SELECTED_PLAYER), this.trackHp);
+    // Word of Glory can become castable (or stop being castable) mid-dip without any HP change:
+    // Holy Power gained or spent, or a free proc gained or used.
+    this.addEventListener(Events.resourcechange.to(SELECTED_PLAYER), this.onAvailabilityChange);
+    this.addEventListener(Events.cast.by(SELECTED_PLAYER), this.onAvailabilityChange);
+    this.addEventListener(
+      Events.applybuff
+        .to(SELECTED_PLAYER)
+        .spell([SPELLS.SHINING_LIGHT, SPELLS.DIVINE_PURPOSE_BUFF]),
+      this.onAvailabilityChange,
+    );
+    this.addEventListener(
+      Events.removebuff
+        .to(SELECTED_PLAYER)
+        .spell([SPELLS.SHINING_LIGHT, SPELLS.DIVINE_PURPOSE_BUFF]),
+      this.onAvailabilityChange,
+    );
     this.addEventListener(Events.death.to(SELECTED_PLAYER), this.closeLowHp);
     this.addEventListener(Events.fightend, this.onFightEnd);
   }
@@ -348,6 +374,7 @@ export default class WordOfGlory extends Analyzer {
         end: event.timestamp,
         lowestHp: hp,
         available: false,
+        availableMs: 0,
         used: false,
         reactable: false,
       };
@@ -355,12 +382,30 @@ export default class WordOfGlory extends Analyzer {
     const moment = this.currentLowHp;
     moment.end = event.timestamp;
     moment.lowestHp = Math.min(moment.lowestHp, hp);
-    if (!moment.available) {
-      const via = this.wogAvailable();
-      if (via) {
+    this.updateAvailability(event.timestamp);
+  }
+
+  private onAvailabilityChange(event: { timestamp: number }) {
+    this.updateAvailability(event.timestamp);
+  }
+
+  /** Opens or closes a stretch of WoG being castable inside the open dip. */
+  private updateAvailability(timestamp: number) {
+    const moment = this.currentLowHp;
+    if (!moment) {
+      return;
+    }
+    const via = this.wogAvailable();
+    if (via) {
+      if (!moment.available) {
         moment.available = true;
         moment.availableVia = via;
+        moment.availableAt = timestamp;
       }
+      this.availableFrom ??= timestamp;
+    } else if (this.availableFrom !== undefined) {
+      moment.availableMs += timestamp - this.availableFrom;
+      this.availableFrom = undefined;
     }
   }
 
@@ -370,7 +415,13 @@ export default class WordOfGlory extends Analyzer {
       return;
     }
     moment.end = event.timestamp;
-    moment.reactable = moment.end - moment.start >= WOG_LOW_HP_REACTION_MS;
+    if (this.availableFrom !== undefined) {
+      moment.availableMs += moment.end - this.availableFrom;
+      this.availableFrom = undefined;
+    }
+    moment.reactable = moment.available
+      ? moment.availableMs >= WOG_LOW_HP_REACTION_MS
+      : moment.end - moment.start >= WOG_LOW_HP_REACTION_MS;
     this.lowHpMoments.push(moment);
     this.currentLowHp = undefined;
   }

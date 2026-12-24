@@ -42,7 +42,10 @@ export interface TrackedDamage {
 export interface BigHit extends TrackedDamage {
   verdict: string;
   verdictKind: HitVerdictKind;
-  /** Neither AD nor GoAK was up because both had been stacked on smaller damage before. */
+  /**
+   * Neither AD nor GoAK was up or ready because both had been stacked on smaller damage before.
+   * A hit with GoAK (or AD) still ready is not blamed on the stack.
+   */
   afterWastedStack: boolean;
 }
 
@@ -93,6 +96,11 @@ export default class DefensiveChoice extends Analyzer {
    * flagged as a GoAK miss or after a wasted stack are not counted again.
    */
   knownTankHitsUncovered: BigHit[] = [];
+  /**
+   * For display: every known tank hit taken with no major defensive up, in time order, whether it
+   * was flagged here, as a GoAK miss, or after a wasted stack. Not used for the grade.
+   */
+  knownTankHitsNothingUp: BigHit[] = [];
   /** Smallest hit that still counts as a big hit. */
   bigHitCutoff = 0;
 
@@ -208,11 +216,9 @@ export default class DefensiveChoice extends Analyzer {
       if (!isBig && hit.knownTankHit) {
         // Known tank hits are graded whatever their size, not only when they make the top 5%.
         if (!hit.adActive && !hit.goakActive && !hit.sentinelActive) {
-          this.knownTankHitsUncovered.push({
-            ...hit,
-            afterWastedStack: false,
-            ...this.verdict(hit, false),
-          });
+          const knownHit: BigHit = { ...hit, afterWastedStack: false, ...this.verdict(hit, false) };
+          this.knownTankHitsUncovered.push(knownHit);
+          this.knownTankHitsNothingUp.push(knownHit);
         }
       }
       if (hit.adActive && hit.goakActive) {
@@ -220,7 +226,9 @@ export default class DefensiveChoice extends Analyzer {
           stack = { start: hit.timestamp, biggestHit: 0, hadBigHit: false };
         }
         stack.biggestHit = Math.max(stack.biggestHit, hit.amount);
-        stack.hadBigHit = stack.hadBigHit || isBig;
+        // A known tank hit counts as a worthy target even when the stack shrank it below the
+        // big-hit cutoff: that is the stack doing its job, not a waste.
+        stack.hadBigHit = stack.hadBigHit || isBig || hit.knownTankHit;
       } else if (stack) {
         if (!stack.hadBigHit) {
           pendingStacks.push({ start: stack.start, biggestHit: stack.biggestHit });
@@ -232,7 +240,10 @@ export default class DefensiveChoice extends Analyzer {
       }
 
       const neitherUp = !hit.adActive && !hit.goakActive;
-      const afterWastedStack = neitherUp && pendingStacks.length > 0;
+      // Only blame the earlier stack when it actually left you with nothing: if GoAK or AD was
+      // ready, the hit is a "ready but not pressed" miss and is charged once, as that.
+      const neitherReady = !hit.goakReady && !hit.adReady;
+      const afterWastedStack = neitherUp && neitherReady && pendingStacks.length > 0;
       const bigHit: BigHit = { ...hit, afterWastedStack, ...this.verdict(hit, afterWastedStack) };
       if (afterWastedStack) {
         pendingStacks.forEach((wasted) =>
@@ -242,6 +253,9 @@ export default class DefensiveChoice extends Analyzer {
       // A big hit settles any earlier stacks: either it was covered or it was flagged above.
       pendingStacks.length = 0;
       const nothingMajorUp = !hit.adActive && !hit.goakActive && !hit.sentinelActive;
+      if (hit.knownTankHit && nothingMajorUp) {
+        this.knownTankHitsNothingUp.push(bigHit);
+      }
       if (bigHit.goakReady && nothingMajorUp) {
         this.goakMissedHits.push(bigHit);
       } else if (hit.knownTankHit && nothingMajorUp && !afterWastedStack) {

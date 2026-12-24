@@ -47,6 +47,7 @@ import LayOnHands from './modules/core/Defensives/LayOnHands';
 import BlessingOfSpellwarding from './modules/core/Defensives/BlessingOfSpellwarding';
 import BlessingOfSacrifice from './modules/core/Defensives/BlessingOfSacrifice';
 import HolyBulwark from './modules/core/Defensives/HolyBulwark';
+import LayingDownArms from './modules/talents/LayingDownArms';
 import Guide from './Guide';
 import DefensiveBuffs from './modules/core/Defensives/Defensivebuffs';
 import Valiance from './modules/talents/Valiance';
@@ -111,6 +112,7 @@ class CombatLogParser extends CoreCombatLogParser {
     duskAndDawn: DuskAndDawn,
     valiance: Valiance,
     lightBearer: Lightbearer,
+    layingDownArms: LayingDownArms,
 
     // There's no throughput benefit from casting Arcane Torrent on cooldown
     arcaneTorrent: [ArcaneTorrent, { castEfficiency: null }] as const,

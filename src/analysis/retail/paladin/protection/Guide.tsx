@@ -11,6 +11,7 @@ import PerformanceStrongWithTooltip from 'interface/PerformanceStrongWithTooltip
 
 import MajorDefensives from './modules/core/Defensives';
 import SurviveSection from './guide/SurviveSection';
+import ImprovementPlanSection from './guide/ImprovementPlanSection';
 import { FoundationDowntimeSection } from 'interface/guide/foundation/FoundationDowntimeSection';
 import { FoundationCooldownSection } from 'interface/guide/foundation/FoundationCooldownSection';
 import { AplSectionData } from 'interface/guide/components/Apl';
@@ -54,6 +55,7 @@ export default function Guide({ modules, events, info }: GuideProps<typeof Comba
       </Section>
       <MitigationSection />
       <PreparationSection />
+      <ImprovementPlanSection modules={modules} events={events} info={info} />
     </>
   );
 }

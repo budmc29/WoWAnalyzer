@@ -11,15 +11,15 @@ Run it **once per patch**, commit the JSON, and register it. It is not called at
 
 For each ranked fight it computes:
 
-| Field           | Meaning                                                                       |
-| --------------- | ----------------------------------------------------------------------------- |
-| `sotrCoverage`  | % of direct physical hits taken while Shield of the Righteous (132403) was up |
-| `adCpm`         | Ardent Defender (31850) casts per minute                                      |
-| `goakCpm`       | Guardian of Ancient Kings (86659) casts per minute                            |
-| `wogCpm`        | Word of Glory (85673) casts per minute                                        |
-| `wogAbove70Pct` | % of Word of Glory casts made above 70% HP (from `hitPoints` on cast events)  |
-| `dtps`          | Damage taken per second (amount + absorbed)                                   |
-| `deaths`        | Deaths per fight (per key for M+)                                             |
+| Field           | Meaning                                                                                                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sotrCoverage`  | % of direct physical hits taken while Shield of the Righteous (132403) was up. Only hits from the fight's enemy NPCs count; friendly, environmental and ignored abilities are left out, as in the Guide                                                         |
+| `adCpm`         | Ardent Defender (31850) casts per minute                                                                                                                                                                                                                        |
+| `goakCpm`       | Guardian of Ancient Kings (86659) casts per minute                                                                                                                                                                                                              |
+| `wogCpm`        | Word of Glory (85673) casts per minute                                                                                                                                                                                                                          |
+| `wogAbove70Pct` | % of self-cast Word of Glory heals where your health before the heal (`hitPoints - amount` on the heal event) was 70% or more. Each cast pairs with at most one self-heal within 100 ms, in either order. Heals on allies and procs without a cast are left out |
+| `dtps`          | Damage taken per second (amount + absorbed)                                                                                                                                                                                                                     |
+| `deaths`        | Deaths per fight (per key for M+)                                                                                                                                                                                                                               |
 
 It writes the median of each metric for `raid`, `mplus` and `overall`, plus the sample size per context. The type lives in `src/analysis/retail/paladin/protection/benchmarks/types.ts`.
 

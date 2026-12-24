@@ -11,6 +11,9 @@ import CONFIG from '../CONFIG';
  *
  * Survival values are qualitative unless the number is backed by a source:
  * - Unbreakable Spirit's 30% shorter cooldowns come from this spec's `Abilities.tsx`.
+ * - Empyrean Authority's second Guardian of Ancient Kings charge and Righteous Protector's
+ *   halved wings cooldown come from `Abilities.tsx`; the shorter wings duration (20 to 12 sec)
+ *   comes from the Wings section of the Guide.
  * - Gift of the Golden Val'kyr's 30% health trigger comes from the Wowhead spell data.
  * The generated TALENTS data has no tooltips, and Wowhead does not show tooltip text for
  * the Midnight versions, so we do not invent percentages.
@@ -54,9 +57,8 @@ const SURVIVAL_TALENTS_12_1_7: SurvivalTalent[] = [
   },
   {
     talent: TALENTS.EMPYREAN_AUTHORITY_TALENT,
-    survival:
-      'Adds a charge to two core abilities, so you generate more Holy Power for mitigation.',
-    value: 'More Shield of the Righteous and Word of Glory',
+    survival: 'Gives Guardian of Ancient Kings a second charge.',
+    value: 'Two Guardian of Ancient Kings for back-to-back big hits',
     takenBy: 50,
   },
   {
@@ -67,14 +69,16 @@ const SURVIVAL_TALENTS_12_1_7: SurvivalTalent[] = [
   },
   {
     talent: TALENTS.RIGHTEOUS_PROTECTOR_TALENT,
-    survival: 'Spending Holy Power shortens your big cooldowns, so they come back more often.',
-    value: 'More casts of your major defensives per fight',
+    survival:
+      'Halves the cooldown of Avenging Wrath or Sentinel, but each cast lasts a shorter time.',
+    value: 'Wings every 60 sec instead of 120 sec, for 12 sec instead of 20 sec',
     takenBy: 50,
   },
   {
     talent: TALENTS.BULWARK_OF_RIGHTEOUS_FURY_TALENT,
-    survival: 'Avenger’s Shield hits empower your next Shield of the Righteous.',
-    value: 'Stronger Shield of the Righteous in packs',
+    survival:
+      'Avenger’s Shield hits raise the damage of your next Shield of the Righteous. It adds damage, not mitigation.',
+    value: 'More Shield of the Righteous damage in packs, no extra damage reduction',
     takenBy: 50,
   },
   {
@@ -121,8 +125,8 @@ const SURVIVAL_TALENTS_12_1_7: SurvivalTalent[] = [
   },
   {
     talent: TALENTS.FAITHS_ARMOR_TALENT,
-    survival: 'Word of Glory also gives you bonus armor.',
-    value: 'Extra armor after each Word of Glory',
+    survival: 'Shield of the Righteous also gives you bonus armor.',
+    value: 'Extra armor while Shield of the Righteous is up',
     takenBy: 47,
   },
   {

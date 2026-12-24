@@ -1,0 +1,306 @@
+/**
+ * "Your improvement plan": turns the graded metrics into a short, ordered list of things to work
+ * on. Pure: no analyzer or React imports, so it can be tested with a plain object.
+ *
+ * Scoring:
+ * - Each metric that misses its target gets a severity from 0 to 1: how far it is from the target,
+ *   divided by a per-metric scale (the distance at which it counts as fully off track).
+ * - Items are ranked by severity, rounded to one decimal so near-equal scores tie, then by a fixed
+ *   priority: survival > mitigation habits > talents > rotation, then by the order listed below.
+ * - Rotation always comes last, after every survival, mitigation and talent item that misses.
+ * - The top 2 are "Work on now", the next 2 are "Next up". Metrics on target are left out.
+ */
+
+export type FocusCategory = 'survival' | 'mitigation' | 'talents' | 'rotation';
+
+export const CATEGORY_PRIORITY: Record<FocusCategory, number> = {
+  survival: 0,
+  mitigation: 1,
+  talents: 2,
+  rotation: 3,
+};
+
+export const CATEGORY_LABELS: Record<FocusCategory, string> = {
+  survival: 'Survival',
+  mitigation: 'Mitigation habit',
+  talents: 'Talents',
+  rotation: 'Rotation',
+};
+
+/** How many items go in "Work on now" and "Next up". */
+export const WORK_ON_NOW_COUNT = 2;
+export const NEXT_UP_COUNT = 2;
+
+/** Shield of the Righteous buff time lost to overcapping, in sec per minute, that is on target. */
+export const SOTR_OVERCAP_TARGET_SEC_PER_MIN = 1;
+/** Share of casts that follow the priority list that is on target. */
+export const APL_ACCURACY_TARGET = 0.8;
+
+/** Distance from target at which an item counts as fully off track (severity 1). */
+const SCALE = {
+  deaths: 1,
+  wogMissed: 3,
+  goakMissed: 3,
+  knownUncovered: 3,
+  bigPullsShare: 0.5,
+  sotrCoverage: 0.2,
+  sotrOvercapSecPerMin: 4,
+  shiningLightShare: 0.3,
+  adHeld: 3,
+  wastedStacks: 2,
+  skippedTalents: 3,
+  aplAccuracy: 0.3,
+};
+
+export interface ImprovementMetrics {
+  isMythicPlus: boolean;
+  /** Deaths of the selected player and how many the death review judged avoidable. */
+  deaths?: { avoidable: number; total: number };
+  /** Reactable low-HP dips with Word of Glory ready but unused, vs the highest count still on target. */
+  wogMissedLowHp?: { missed: number; target: number; lowHpPercent: number };
+  /** "Ardent Defender or Kings?" flags. `knownUncovered` is only set when the boss lists tank hits. */
+  defensiveChoice?: {
+    goakMissed: number;
+    adHeld: number;
+    adHeldSec: number;
+    wastedStacks: number;
+    knownUncovered?: number;
+  };
+  /** Mythic+ only: big pulls with a major defensive ready and none pressed. */
+  bigPulls?: { missed: number; total: number };
+  /** Share of direct physical hits taken with Shield of the Righteous up (0-1). */
+  sotrCoverage?: { covered: number; target: number; perfect: number; hits: number };
+  /** Shield of the Righteous buff time thrown away by recasting near the cap. */
+  sotrOvercap?: { lostSec: number; fightMinutes: number; clipAboveSec: number };
+  /** Shining Light procs lost (expired or overwritten). `target` is the highest share on target. */
+  shiningLight?: { wasted: number; gained: number; target: number };
+  /** Survival talents most top players take that you skipped. */
+  skippedTalents?: { names: string[] };
+  /** Share of rotation casts that followed the priority list (0-1). */
+  aplAccuracy?: { accuracy: number; casts: number };
+}
+
+export interface FocusItem {
+  id: string;
+  category: FocusCategory;
+  /** 0-1: how far from target. Only items above 0 are returned. */
+  severity: number;
+  /** What to work on, in one line. */
+  what: string;
+  /** Why it matters, with your number vs the target. */
+  why: string;
+  /** One concrete habit or drill for the next pull. */
+  drill: string;
+}
+
+export interface ImprovementPlan {
+  workOnNow: FocusItem[];
+  nextUp: FocusItem[];
+  /** Every item that missed its target, in ranked order. */
+  ranked: FocusItem[];
+  /** How many metrics had enough data to grade. 0 means the plan has nothing to go on. */
+  evaluated: number;
+  /** Set when nothing misses its target. */
+  stretchGoal?: string;
+}
+
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+const severityOf = (gap: number, scale: number) => (gap > 0 ? clamp01(gap / scale) : 0);
+const pct = (ratio: number) => Math.round(ratio * 100);
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+type Candidate = Omit<FocusItem, 'severity'> & { severity: number };
+
+function candidates(m: ImprovementMetrics): Candidate[] {
+  const items: Candidate[] = [];
+  const mode = m.isMythicPlus ? 'Mythic+' : 'raid';
+
+  // Survival
+  if (m.deaths && m.deaths.total > 0) {
+    const { avoidable, total } = m.deaths;
+    items.push({
+      id: 'avoidable-deaths',
+      category: 'survival',
+      severity: severityOf(avoidable, SCALE.deaths),
+      what: 'Stop the avoidable deaths.',
+      why: `${avoidable} of your ${total} ${plural(total, 'death', 'deaths')} had a defensive or Word of Glory ready. Target: 0.`,
+      drill:
+        'Next pull, press a defensive or Word of Glory as soon as you drop below half health. Do not wait for the healer.',
+    });
+  }
+  if (m.wogMissedLowHp) {
+    const { missed, target, lowHpPercent } = m.wogMissedLowHp;
+    items.push({
+      id: 'wog-low-hp',
+      category: 'survival',
+      severity: severityOf(missed - target, SCALE.wogMissed),
+      what: 'Press Word of Glory when you drop low.',
+      why: `You fell below ${lowHpPercent}% with Word of Glory ready and unused ${missed} ${plural(missed, 'time', 'times')}. Target: ${target} or fewer.`,
+      drill: `Next pull, treat ${lowHpPercent}% health as a trigger: with 3 Holy Power or a free proc, press Word of Glory on yourself.`,
+    });
+  }
+  if (m.defensiveChoice) {
+    const { goakMissed, knownUncovered } = m.defensiveChoice;
+    items.push({
+      id: 'goak-missed',
+      category: 'survival',
+      severity: severityOf(goakMissed, SCALE.goakMissed),
+      what: 'Press Guardian of Ancient Kings for the biggest hits.',
+      why: `${goakMissed} big ${plural(goakMissed, 'hit', 'hits')} landed with Guardian of Ancient Kings ready and nothing up. Target: 0.`,
+      drill:
+        'Pick the next big hit you know is coming and press Guardian of Ancient Kings just before it lands.',
+    });
+    if (knownUncovered !== undefined) {
+      items.push({
+        id: 'known-tank-hits',
+        category: 'survival',
+        severity: severityOf(knownUncovered, SCALE.knownUncovered),
+        what: 'Cover every boss tank hit with a major defensive.',
+        why: `${knownUncovered} of the boss's tank ${plural(knownUncovered, 'hit', 'hits')} landed with no major defensive up. Target: 0.`,
+        drill:
+          'Before the next pull, write down the tank-hit timers and assign Ardent Defender, Guardian of Ancient Kings or Sentinel to each one.',
+      });
+    }
+  }
+  if (m.isMythicPlus && m.bigPulls && m.bigPulls.total > 0) {
+    const { missed, total } = m.bigPulls;
+    items.push({
+      id: 'big-pulls',
+      category: 'survival',
+      severity: severityOf(missed / total, SCALE.bigPullsShare),
+      what: 'Use a major defensive on every big pull.',
+      why: `${missed} of ${total} big pulls had a major defensive ready and you pressed none. Target: 0.`,
+      drill:
+        'On the next big pull, press Ardent Defender as the pack reaches you, while every mob is still alive.',
+    });
+  }
+
+  // Mitigation habits
+  if (m.sotrCoverage && m.sotrCoverage.hits > 0) {
+    const { covered, target } = m.sotrCoverage;
+    items.push({
+      id: 'sotr-coverage',
+      category: 'mitigation',
+      severity: severityOf(target - covered, SCALE.sotrCoverage),
+      what: 'Keep Shield of the Righteous up for physical hits.',
+      why: `${pct(covered)}% of physical hits landed with it up. Target: ${pct(target)}% or more in ${mode}.`,
+      drill:
+        'Next pull, spend Holy Power on Shield of the Righteous before the buff drops, not after it falls off.',
+    });
+  }
+  if (m.sotrOvercap && m.sotrOvercap.fightMinutes > 0) {
+    const { lostSec, fightMinutes, clipAboveSec } = m.sotrOvercap;
+    const perMinute = lostSec / fightMinutes;
+    items.push({
+      id: 'sotr-overcap',
+      category: 'mitigation',
+      severity: severityOf(perMinute - SOTR_OVERCAP_TARGET_SEC_PER_MIN, SCALE.sotrOvercapSecPerMin),
+      what: 'Stop overcapping the Shield of the Righteous buff.',
+      why: `You threw away ${lostSec.toFixed(1)} sec of buff, ${perMinute.toFixed(1)} sec per minute. Target: ${SOTR_OVERCAP_TARGET_SEC_PER_MIN} sec per minute or less.`,
+      drill: `When the buff already has more than ${clipAboveSec} sec left, spend the Holy Power on Word of Glory instead.`,
+    });
+  }
+  if (m.shiningLight && m.shiningLight.gained > 0) {
+    const { wasted, gained, target } = m.shiningLight;
+    const share = wasted / gained;
+    items.push({
+      id: 'shining-light',
+      category: 'mitigation',
+      severity: severityOf(share - target, SCALE.shiningLightShare),
+      what: 'Spend your Shining Light procs.',
+      why: `You lost ${wasted} of ${gained} procs (${pct(share)}%). Target: ${pct(target)}% or less in ${mode}.`,
+      drill:
+        'When Shining Light is up, spend it on Word of Glory before it expires: on yourself if you are hurt, or on an ally who needs it.',
+    });
+  }
+  if (m.defensiveChoice) {
+    const { adHeld, adHeldSec, wastedStacks } = m.defensiveChoice;
+    items.push({
+      id: 'ad-held',
+      category: 'mitigation',
+      severity: severityOf(adHeld, SCALE.adHeld),
+      what: 'Use Ardent Defender on cooldown.',
+      why: `Ardent Defender sat ready for more than ${adHeldSec} sec while you took damage ${adHeld} ${plural(adHeld, 'time', 'times')}. Target: 0.`,
+      drill:
+        'Next pull, press Ardent Defender as soon as steady damage starts, and again each time it comes back.',
+    });
+    items.push({
+      id: 'wasted-stacks',
+      category: 'mitigation',
+      severity: severityOf(wastedStacks, SCALE.wastedStacks),
+      what: 'Do not stack Ardent Defender and Guardian of Ancient Kings on small damage.',
+      why: `You stacked both ${wastedStacks} ${plural(wastedStacks, 'time', 'times')} and then took a big hit with neither ready. Target: 0.`,
+      drill: 'Press one major defensive at a time. Keep the other for the next big hit.',
+    });
+  }
+
+  // Talents
+  if (m.skippedTalents) {
+    const { names } = m.skippedTalents;
+    items.push({
+      id: 'survival-talents',
+      category: 'talents',
+      severity: severityOf(names.length, SCALE.skippedTalents),
+      what: 'Take back the survival talents you skipped.',
+      why: `You skipped ${names.length} survival ${plural(names.length, 'talent', 'talents')} most top players take: ${names.join(', ')}. Target: 0.`,
+      drill: `Before your next progression pull, swap a damage talent for ${names[0] ?? 'one of them'}.`,
+    });
+  }
+
+  // Rotation
+  if (m.aplAccuracy && m.aplAccuracy.casts > 0) {
+    const { accuracy } = m.aplAccuracy;
+    items.push({
+      id: 'rotation',
+      category: 'rotation',
+      severity: severityOf(APL_ACCURACY_TARGET - accuracy, SCALE.aplAccuracy),
+      what: 'Tighten your rotation.',
+      why: `${pct(accuracy)}% of your casts followed the priority list. Target: ${pct(APL_ACCURACY_TARGET)}% or more.`,
+      drill: 'Pick the spell the Rotation section flags most and focus only on that for one pull.',
+    });
+  }
+  return items;
+}
+
+function stretchGoal(m: ImprovementMetrics): string {
+  if (
+    m.sotrCoverage &&
+    m.sotrCoverage.hits > 0 &&
+    m.sotrCoverage.covered < m.sotrCoverage.perfect
+  ) {
+    return `Push Shield of the Righteous coverage from ${pct(m.sotrCoverage.covered)}% to ${pct(m.sotrCoverage.perfect)}% of physical hits.`;
+  }
+  if (m.aplAccuracy && m.aplAccuracy.casts > 0 && m.aplAccuracy.accuracy < 0.9) {
+    return `Push your rotation accuracy from ${pct(m.aplAccuracy.accuracy)}% to 90%.`;
+  }
+  return m.isMythicPlus
+    ? 'Try a higher key and keep these numbers on target.'
+    : 'Try a harder difficulty and keep these numbers on target.';
+}
+
+/** Builds the plan from plain metrics. Missing metrics are skipped. */
+export function buildImprovementPlan(metrics: ImprovementMetrics): ImprovementPlan {
+  const order = (item: Candidate, all: Candidate[]) => all.indexOf(item);
+  const all = candidates(metrics);
+  const ranked = all
+    .filter((item) => item.severity > 0)
+    .sort((a, b) => {
+      const rotationLast = Number(a.category === 'rotation') - Number(b.category === 'rotation');
+      if (rotationLast !== 0) {
+        return rotationLast;
+      }
+      const bySeverity = Math.round(b.severity * 10) - Math.round(a.severity * 10);
+      if (bySeverity !== 0) {
+        return bySeverity;
+      }
+      const byCategory = CATEGORY_PRIORITY[a.category] - CATEGORY_PRIORITY[b.category];
+      return byCategory !== 0 ? byCategory : order(a, all) - order(b, all);
+    });
+  return {
+    workOnNow: ranked.slice(0, WORK_ON_NOW_COUNT),
+    nextUp: ranked.slice(WORK_ON_NOW_COUNT, WORK_ON_NOW_COUNT + NEXT_UP_COUNT),
+    ranked,
+    evaluated: all.length,
+    stretchGoal: ranked.length === 0 && all.length > 0 ? stretchGoal(metrics) : undefined,
+  };
+}
