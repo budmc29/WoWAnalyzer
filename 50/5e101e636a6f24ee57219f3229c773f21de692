@@ -1,0 +1,33 @@
+src/analysis/retail/paladin/protection/CombatLogParser.ts
+  s_e8386fadf04941::t_22c20816939a9f 86
+  s_e8386fadf04941::t_a074040592e3f7 22
+src/analysis/retail/paladin/protection/modules/features/DeathReview.ts
+  s_e8386fadf04941::t_6ff72933eb31d9 280
+  s_e8386fadf04941::t_fbd62601f6bf2d 212-214,218
+  s_e8386fadf04941::t_50824832f45cba 3,83-107,109-120,153,155
+  s_e8386fadf04941::t_84b964a190d241 6,200
+  s_e8386fadf04941::t_917b701c8455a6 1-2,4-5,7-82,108,121-152,154,156-199,201-211,215-217,219-279,281-353
+src/analysis/retail/paladin/protection/guide/DeathReviewSection.tsx
+  s_e8386fadf04941::t_fbd62601f6bf2d 56-57,73-75
+  s_e8386fadf04941::t_6cace017752694 1-55,58-72,76-98
+src/analysis/retail/paladin/protection/CHANGELOG.tsx
+  s_e8386fadf04941::t_064db8e65fe8ea 6
+src/analysis/retail/paladin/protection/guide/SurviveSection.tsx
+  s_e8386fadf04941::t_a0b354a7e8f702 7,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "505e101e636a6f24ee57219f3229c773f21de692",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
