@@ -1,0 +1,21 @@
+docs/plans/protection-paladin-mc-plan.md
+  s_fe09f7a300f45a::t_e21a13b0044d52 4,6,14,19-21,25,31-39,43,46,52,62-65,74,78,88-89,92,97,100-109,112,121-122,126-127,129-132,134-141,144,149-155,157,162,168,172,177,182-183,185,188-189,195-196,200-201,207,213-216,218
+  s_fe09f7a300f45a::t_88a0197eaea777 50-51,53-57,90-91,93-95,110-111,113-120
+  s_fe09f7a300f45a::t_251bfb16108129 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20cea1f593566fa41eea0505290274ba74ae31b7",
+  "prompts": {},
+  "sessions": {
+    "s_fe09f7a300f45a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c22a120f-09f3-42a7-a4bf-5ed34d224224",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
