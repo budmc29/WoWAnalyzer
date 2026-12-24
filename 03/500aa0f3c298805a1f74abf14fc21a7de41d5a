@@ -1,0 +1,21 @@
+docs/plans/protection-paladin-midnight-plan.md
+  s_994a7fef0f41cf::t_565263089004bd 187
+docs/plans/protection-paladin-midnight-plan.html
+  s_994a7fef0f41cf::t_565263089004bd 781
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "03500aa0f3c298805a1f74abf14fc21a7de41d5a",
+  "prompts": {},
+  "sessions": {
+    "s_994a7fef0f41cf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d602e49a-12e1-4c23-bbde-2a6db670f364",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
