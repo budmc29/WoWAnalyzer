@@ -160,7 +160,7 @@ function candidates(m: ImprovementMetrics): Candidate[] {
     const { avoidable, total, avoidableWithButtonReady } = m.deaths;
     const readyNote =
       avoidableWithButtonReady > 0
-        ? ` In ${avoidableWithButtonReady} of them a defensive or Word of Glory was ready.`
+        ? ` In ${avoidableWithButtonReady} of those ${avoidable} (${formatShare(avoidableWithButtonReady, avoidable)}) a defensive or Word of Glory was ready.`
         : '';
     items.push({
       id: 'avoidable-deaths',

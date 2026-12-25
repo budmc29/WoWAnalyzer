@@ -100,7 +100,7 @@ export default function ShieldOfTheRighteousSection({
           <strong>
             Uptime: {formatPercentage(sotr.uptimePercent, 1)}% of the fight. You covered{' '}
             {sotr.sotrHits} / {sotr.totalHits} physical hits (
-            {formatPercentage(sotr.coveredHitRatio, 0)}%)
+            {formatShare(sotr.sotrHits, sotr.totalHits)})
           </strong>
           <BenchmarkNote
             context={modules.contentMode.benchmarkContext}
