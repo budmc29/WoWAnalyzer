@@ -63,7 +63,8 @@ function DeathRow({ death }: { death: DeathReviewEntry }) {
             {death.topAbilities.map((a, idx) => (
               <span key={a.spellId}>
                 {idx > 0 && ', '}
-                <SpellLink spell={a.spellId}>{a.name}</SpellLink> {formatNumber(a.amount)}
+                <SpellLink spell={a.spellId}>{a.name}</SpellLink> {formatNumber(a.amount)} (
+                {formatPercentage(a.amount / death.totalDamage, 0)}%)
               </span>
             ))}
             .

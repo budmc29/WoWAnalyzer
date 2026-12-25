@@ -2,6 +2,7 @@ import { SpellLink } from 'interface';
 import { GuideProps, SubSection } from 'interface/guide';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
 
+import { formatShare } from './percent';
 import { getSurvivalTalents, TOP_PLAYER_SAMPLE_SIZE } from './survivalTalents';
 
 /**
@@ -49,7 +50,8 @@ export default function SurvivalTalentsSection({
                   {survival} <small>({value})</small>
                 </td>
                 <td>
-                  taken by {takenBy}/{TOP_PLAYER_SAMPLE_SIZE}
+                  taken by {takenBy}/{TOP_PLAYER_SAMPLE_SIZE} (
+                  {formatShare(takenBy, TOP_PLAYER_SAMPLE_SIZE)})
                 </td>
               </tr>
             ))}

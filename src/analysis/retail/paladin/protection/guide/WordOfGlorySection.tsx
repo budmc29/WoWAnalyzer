@@ -11,6 +11,7 @@ import PerformanceStrongWithTooltip from 'interface/PerformanceStrongWithTooltip
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
 import BenchmarkNote, { formatBenchmarkPercent } from './BenchmarkNote';
+import { formatRatio, formatShare } from './percent';
 import {
   LowerIsBetterThresholds,
   WOG_HIGH_HP_CASTS,
@@ -46,6 +47,7 @@ function thresholdTooltip(thresholds: LowerIsBetterThresholds, asPercent: boolea
 export default function WordOfGlorySection({ modules, info }: GuideProps<typeof CombatLogParser>) {
   const wog = modules.wordOfGlory;
   const missed = wog.missedLowHpMoments;
+  const lowHpChances = missed.length + wog.answeredLowHpMoments.length;
   const selfCasts = wog.selfCasts.length;
   const goodSelfCasts = selfCasts - wog.highHpSelfCasts.length;
   const highHp = formatPercentage(WOG_HIGH_HP_THRESHOLD, 0);
@@ -106,6 +108,7 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                     }
                   >
                     {wog.slUsed} / {wog.slGained}
+                    {wog.slGained > 0 && <> ({formatRatio(wog.slWastedRatio)} lost)</>}
                   </PerformanceStrongWithTooltip>
                 </td>
                 <td style={{ ...cellStyle, width: '40%' }}>
@@ -115,7 +118,9 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
               <tr>
                 <td colSpan={3} style={cellStyle}>
                   <small>
-                    {wog.slOverwritten} overwritten at max stacks, {wog.slExpired} expired.
+                    {wog.slOverwritten} ({formatShare(wog.slOverwritten, wog.slGained)}) overwritten
+                    at max stacks, {wog.slExpired} ({formatShare(wog.slExpired, wog.slGained)})
+                    expired.
                   </small>
                 </td>
               </tr>
@@ -132,6 +137,12 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                     }
                   >
                     {goodSelfCasts} / {selfCasts}
+                    {selfCasts > 0 && (
+                      <>
+                        {' '}
+                        ({formatRatio(wog.highHpRatio)} at {highHp}%+ health)
+                      </>
+                    )}
                   </PerformanceStrongWithTooltip>
                   <BenchmarkNote
                     context={benchmarkContext}
@@ -154,12 +165,19 @@ export default function WordOfGlorySection({ modules, info }: GuideProps<typeof 
                     tooltip={
                       <>
                         Only dips where Word of Glory was ready for at least{' '}
-                        {WOG_LOW_HP_REACTION_MS / 1000} sec in a row count.
+                        {WOG_LOW_HP_REACTION_MS / 1000} sec in a row, or where you pressed it,
+                        count. Graded on the number missed, not the percentage.
                         {thresholdTooltip(wog.missedLowHpThresholds, false)}
                       </>
                     }
                   >
                     {missed.length}
+                    {lowHpChances > 0 && (
+                      <>
+                        {' '}
+                        / {lowHpChances} ({formatShare(missed.length, lowHpChances)} missed)
+                      </>
+                    )}
                   </PerformanceStrongWithTooltip>
                 </td>
                 <td style={cellStyle} />

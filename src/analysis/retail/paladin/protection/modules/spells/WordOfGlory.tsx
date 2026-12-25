@@ -478,6 +478,11 @@ export default class WordOfGlory extends Analyzer {
     );
   }
 
+  /** Low-HP moments you answered with a self-cast WoG. With the missed ones, every chance you had. */
+  get answeredLowHpMoments() {
+    return this.lowHpMoments.filter((moment) => moment.used);
+  }
+
   get missedLowHpThresholds(): LowerIsBetterThresholds {
     return this.contentMode.isMythicPlus ? WOG_MISSED_LOW_HP_MYTHIC_PLUS : WOG_MISSED_LOW_HP;
   }

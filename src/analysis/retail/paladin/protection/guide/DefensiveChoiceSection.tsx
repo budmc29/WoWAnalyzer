@@ -15,6 +15,7 @@ import {
   BigHit,
   HitVerdictKind,
 } from '../modules/features/DefensiveChoice';
+import { formatShare } from './percent';
 
 /**
  * Rows shown in the table before "Show all"; the biggest hits are kept, then listed in time
@@ -106,16 +107,29 @@ export default function DefensiveChoiceSection({
         <RoundedPanel>
           <p>
             <PerformanceMark perf={choice.performance} />{' '}
-            <strong>{choice.goakMissedHits.length}</strong> big hits with{' '}
+            <strong>{choice.goakMissedHits.length}</strong> of {choice.bigHits.length} big hits (
+            {formatShare(choice.goakMissedHits.length, choice.bigHits.length)}) with{' '}
             <SpellLink spell={TALENTS.GUARDIAN_OF_ANCIENT_KINGS_TALENT} /> ready and nothing up,{' '}
-            <strong>{choice.adHeldWindows.length}</strong> times{' '}
+            <strong>{choice.adHeldWindows.length}</strong>{' '}
+            {choice.adHeldWindows.length === 1 ? 'time' : 'times'}{' '}
             <SpellLink spell={TALENTS.ARDENT_DEFENDER_TALENT} /> sat ready for more than{' '}
-            {AD_HELD_THRESHOLD_MS / 1000}s, <strong>{choice.wastedStacks.length}</strong> times both
-            were stacked on small damage before a big hit
-            {choice.hasKnownTankHits && (
+            {AD_HELD_THRESHOLD_MS / 1000}s ({formatShare(choice.adHeldMs, info.fightDuration)} of
+            the fight)
+            {choice.stackCount > 0 ? (
               <>
-                , <strong>{choice.knownTankHitsUncovered.length}</strong> other known tank hits with
-                nothing major up
+                , <strong>{choice.wastedStacks.length}</strong> of the {choice.stackCount}{' '}
+                {choice.stackCount === 1 ? 'time' : 'times'} you stacked both (
+                {formatShare(choice.wastedStacks.length, choice.stackCount)}) went on small damage
+                before a big hit
+              </>
+            ) : (
+              <>, and you never stacked both</>
+            )}
+            {choice.hasKnownTankHits && choice.knownTankHitCount > 0 && (
+              <>
+                , <strong>{choice.knownTankHitsUncovered.length}</strong> other known tank hits (
+                {formatShare(choice.knownTankHitsUncovered.length, choice.knownTankHitCount)} of{' '}
+                {choice.knownTankHitCount}) with nothing major up
               </>
             )}
             .

@@ -66,6 +66,7 @@ function gatherMetrics(
       }
       return {
         missed: wog.missedLowHpMoments.length,
+        chances: wog.missedLowHpMoments.length + wog.answeredLowHpMoments.length,
         target: wog.missedLowHpThresholds.good,
         lowHpPercent: Math.round(WOG_LOW_HP_THRESHOLD * 100),
       };
@@ -78,8 +79,13 @@ function gatherMetrics(
       return {
         flagAllowance: DEFENSIVE_CHOICE_FLAG_THRESHOLDS.good,
         goakMissed: choice.hasGoak ? choice.goakMissedHits.length : 0,
+        bigHits: choice.bigHits.length,
         adHeld: choice.hasAd ? choice.adHeldWindows.length : 0,
         adHeldSec: AD_HELD_THRESHOLD_MS / 1000,
+        adHeldShare: choice.adHeldMs / info.fightDuration,
+        stacks: choice.stackCount,
+        knownNothingUp: choice.knownTankHitsNothingUp.length,
+        knownTotal: choice.knownTankHitCount,
         wastedStacks: choice.wastedStacks.length,
         knownUncovered: choice.hasKnownTankHits ? choice.knownTankHitsUncovered.length : undefined,
       };
@@ -110,6 +116,7 @@ function gatherMetrics(
       }
       return {
         lostSec: sotr.clippedMs / 1000,
+        lostShare: sotr.clippedMs / (sotr.uptimeMs + sotr.clippedMs),
         fightMinutes,
         clipAboveSec: (SOTR_MAX_BUFF_DURATION_MS - SOTR_BUFF_DURATION_MS) / 1000,
       };
@@ -138,10 +145,11 @@ function gatherMetrics(
       if (!combatant) {
         return undefined;
       }
-      const names = getSurvivalTalents()
-        .talents.filter(({ talent }) => !combatant.hasTalent(talent))
+      const talents = getSurvivalTalents().talents;
+      const names = talents
+        .filter(({ talent }) => !combatant.hasTalent(talent))
         .map(({ talent }) => talent.name);
-      return { names };
+      return { names, total: talents.length };
     }),
     aplAccuracy,
   };

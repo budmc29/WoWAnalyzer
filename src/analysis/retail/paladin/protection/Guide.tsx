@@ -10,6 +10,7 @@ import PerformancePercentage from 'analysis/retail/demonhunter/shared/guide/Perf
 import PerformanceStrongWithTooltip from 'interface/PerformanceStrongWithTooltip';
 
 import MajorDefensives from './modules/core/Defensives';
+import { formatShare } from './guide/percent';
 import SurviveSection from './guide/SurviveSection';
 import ImprovementPlanSection from './guide/ImprovementPlanSection';
 import { FoundationDowntimeSection } from 'interface/guide/foundation/FoundationDowntimeSection';
@@ -390,7 +391,8 @@ function WingsSection({ modules, info }: GuideProps<typeof CombatLogParser>) {
                 }))}
               />
               <p>
-                {wingsWithPerfectBulwark} of your {casts.length} wings had{' '}
+                {wingsWithPerfectBulwark} of your {casts.length} wings (
+                {formatShare(wingsWithPerfectBulwark, casts.length)}) had{' '}
                 <SpellLink spell={talents.HOLY_ARMAMENTS_PROTECTION_TALENT}>Holy Bulwark</SpellLink>{' '}
                 less than {HOLY_BULWARK_PERFECT_BEFORE / 1000} sec before them.
               </p>
@@ -551,9 +553,15 @@ function GloryOfTheVanguardSubSection({ modules, info }: GuideProps<typeof Comba
               percentage={percentLost}
               flatAmount={lostCount}
             />{' '}
-            of your {gained} procs. {used} were spent on{' '}
+            of your {gained} procs. {used} ({formatShare(used, gained)}) were spent on{' '}
             <SpellLink spell={talents.AVENGERS_SHIELD_TALENT} />
-            {lostInWings > 0 && <>, and {lostInWings} dropped during or after wings</>}.
+            {lostInWings > 0 && (
+              <>
+                , and {lostInWings} ({formatShare(lostInWings, gained)}) dropped during or after
+                wings
+              </>
+            )}
+            .
           </p>
           {lost.length > 0 && (
             <p>

@@ -11,6 +11,7 @@ import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import { getLayOnHandsSpell } from 'analysis/retail/paladin/shared/constants';
 import CombatLogParser from 'analysis/retail/paladin/protection/CombatLogParser';
 import BenchmarkNote from './BenchmarkNote';
+import { formatShare } from './percent';
 import {
   BIG_PULL_MIN_ENEMIES,
   MajorDefensiveKey,
@@ -107,9 +108,10 @@ function DefensivesPerPullPanel({ modules, info }: GuideProps<typeof CombatLogPa
         <PerformanceMark
           perf={missed.length === 0 ? QualitativePerformance.Good : QualitativePerformance.Fail}
         />{' '}
-        <strong>{missed.length}</strong> of {perPull.bigPulls.length} big pulls had a major
-        defensive ready, none already up at the first hit, and you pressed none. A defensive pressed
-        just before the pull still counts when it was up at the first hit.
+        <strong>{missed.length}</strong> of {perPull.bigPulls.length} big pulls (
+        {formatShare(missed.length, perPull.bigPulls.length)}) had a major defensive ready, none
+        already up at the first hit, and you pressed none. A defensive pressed just before the pull
+        still counts when it was up at the first hit.
       </p>
       <table>
         <thead>

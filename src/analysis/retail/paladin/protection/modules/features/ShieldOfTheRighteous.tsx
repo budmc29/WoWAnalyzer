@@ -225,11 +225,14 @@ class ShieldOfTheRighteous extends Analyzer {
             Shield of the Righteous usage breakdown (direct physical hits only):
             <ul>
               <li>
-                You were hit <strong>{this.sotrHits}</strong> times with your Shield of the
-                Righteous buff (<strong>{formatThousands(this.sotrDamageTaken)}</strong> damage).
+                You were hit <strong>{this.sotrHits}</strong> times (
+                {formatPercentage(this.totalHits > 0 ? this.coveredHitRatio : 0)}%) with your Shield
+                of the Righteous buff (<strong>{formatThousands(this.sotrDamageTaken)}</strong>{' '}
+                damage).
               </li>
               <li>
-                You were hit <strong>{this.unmitigatedHits}</strong> times{' '}
+                You were hit <strong>{this.unmitigatedHits}</strong> times (
+                {formatPercentage(this.unmitigatedHitRatio)}%){' '}
                 <strong>
                   <em>without</em>
                 </strong>{' '}

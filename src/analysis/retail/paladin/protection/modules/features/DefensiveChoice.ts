@@ -91,6 +91,8 @@ export default class DefensiveChoice extends Analyzer {
   /** Big hits taken with nothing major up while GoAK was ready. */
   goakMissedHits: BigHit[] = [];
   wastedStacks: WastedStack[] = [];
+  /** Times both AD and GoAK were up together while you took damage, wasted or not. */
+  stackCount = 0;
   /**
    * Raid: the boss's known tank hits taken with no major defensive up, whatever their size. These
    * are on the timer, so they count as a flag even when everything was on cooldown. Hits already
@@ -102,6 +104,8 @@ export default class DefensiveChoice extends Analyzer {
    * was flagged here, as a GoAK miss, or after a wasted stack. Not used for the grade.
    */
   knownTankHitsNothingUp: BigHit[] = [];
+  /** Every known tank hit taken, covered or not. */
+  knownTankHitCount = 0;
   /** Smallest hit that still counts as a big hit. */
   bigHitCutoff = 0;
 
@@ -203,6 +207,7 @@ export default class DefensiveChoice extends Analyzer {
       this.hits.length,
       Math.max(MIN_BIG_HITS, Math.ceil(this.hits.length * BIG_HIT_SHARE)),
     );
+    this.knownTankHitCount = this.hits.filter((hit) => hit.knownTankHit).length;
     const bySize = [...this.hits].sort((a, b) => b.amount - a.amount);
     const cutoff = bySize[count - 1].amount;
     const bigSet = new Set(bySize.slice(0, count));
@@ -225,6 +230,7 @@ export default class DefensiveChoice extends Analyzer {
       if (hit.adActive && hit.goakActive) {
         if (!stack) {
           stack = { start: hit.timestamp, biggestHit: 0, hadBigHit: false };
+          this.stackCount += 1;
         }
         stack.biggestHit = Math.max(stack.biggestHit, hit.amount);
         // A known tank hit counts as a worthy target even when the stack shrank it below the
@@ -312,6 +318,11 @@ export default class DefensiveChoice extends Analyzer {
       verdict: 'Both were on cooldown - plan them for hits like this next time.',
       verdictKind: 'neutral',
     };
+  }
+
+  /** Total time AD sat ready across the flagged windows. */
+  get adHeldMs(): number {
+    return this.adHeldWindows.reduce((total, window) => total + window.heldMs, 0);
   }
 
   get flagCount(): number {

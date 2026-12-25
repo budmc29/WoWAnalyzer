@@ -19,6 +19,7 @@ import {
   SOTR_MAX_BUFF_DURATION_MS,
 } from 'analysis/retail/paladin/protection/modules/features/ShieldOfTheRighteous';
 import BenchmarkNote, { formatBenchmarkPercent } from './BenchmarkNote';
+import { formatRatio, formatShare } from './percent';
 
 function HitTooltipContent({ hit }: { hit: TrackedHit }) {
   const info = useInfo()!;
@@ -139,8 +140,9 @@ export default function ShieldOfTheRighteousSection({
           )}
           <p>
             <strong>Overcapped buff:</strong> you lost{' '}
-            <strong>{(sotr.clippedMs / 1000).toFixed(1)} sec</strong> of the buff over{' '}
-            {sotr.clippedCasts} {sotr.clippedCasts === 1 ? 'cast' : 'casts'} by pressing{' '}
+            <strong>{(sotr.clippedMs / 1000).toFixed(1)} sec</strong> of the buff (
+            {formatShare(sotr.clippedMs, sotr.uptimeMs + sotr.clippedMs)} of the buff time you paid
+            for) over {sotr.clippedCasts} {sotr.clippedCasts === 1 ? 'cast' : 'casts'} by pressing{' '}
             <SpellLink spell={SPELLS.SHIELD_OF_THE_RIGHTEOUS} /> while it already had more than{' '}
             {(SOTR_MAX_BUFF_DURATION_MS - SOTR_BUFF_DURATION_MS) / 1000} sec left. It caps at{' '}
             {SOTR_MAX_BUFF_DURATION_MS / 1000} sec, so the extra time is thrown away. Spend the{' '}
@@ -150,7 +152,8 @@ export default function ShieldOfTheRighteousSection({
           <p>
             <small>
               You sat at max <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} /> for{' '}
-              {(holyPower.timeAtCap / 1000).toFixed(1)} sec and wasted {holyPower.wasted}{' '}
+              {(holyPower.timeAtCap / 1000).toFixed(1)} sec ({formatRatio(holyPower.percentAtCap)}{' '}
+              of the fight) and wasted {holyPower.wasted} ({formatRatio(holyPower.percentWasted)}){' '}
               <ResourceLink id={RESOURCE_TYPES.HOLY_POWER.id} />.
             </small>
           </p>
