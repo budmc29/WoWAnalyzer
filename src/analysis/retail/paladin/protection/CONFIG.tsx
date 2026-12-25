@@ -25,7 +25,8 @@ export default {
         Midnight work by Baloop and apolex. Earlier versions were built by emallson and Woliance.
       </p>
       <p>
-        The Guide opens with a Survive section that grades how well you stayed alive:{' '}
+        The Summary tab lists only what to fix. The Overview tab has the full Guide. It opens with a
+        Survive section that grades how well you stayed alive:{' '}
         <SpellLink spell={SPELLS.SHIELD_OF_THE_RIGHTEOUS} /> coverage,{' '}
         <SpellLink spell={SPELLS.WORD_OF_GLORY} /> usage, your major defensive cooldowns and a
         review of each death. Below that it covers your rotation, including Lightsmith, and your

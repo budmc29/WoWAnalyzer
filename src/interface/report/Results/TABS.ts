@@ -1,4 +1,5 @@
 export default {
+  SUMMARY: 'summary',
   OVERVIEW: 'overview',
   STATISTICS: 'statistics',
   TIMELINE: 'timeline',

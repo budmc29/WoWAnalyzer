@@ -36,6 +36,7 @@ import DegradedExperience from './DegradedExperience';
 import Header from './Header';
 import ItemWarning from './ItemWarning';
 import ScrollToTop from './ScrollToTop';
+import TABS from './TABS';
 import ZONES from 'game/ZONES';
 import { useLingui } from '@lingui/react';
 import { appendReportHistory } from 'interface/reducers/reportHistory';
@@ -67,7 +68,10 @@ interface PassedProps {
 
 const Results = (props: PassedProps) => {
   const location = useLocation();
-  const selectedTab = getResultTab(location.pathname);
+  const hasSummary = props.parser?.hasSummary ?? false;
+  const urlTab = getResultTab(location.pathname, hasSummary ? TABS.SUMMARY : TABS.OVERVIEW);
+  // Specs without a summary show the Overview on the summary route.
+  const selectedTab = urlTab === TABS.SUMMARY && !hasSummary ? TABS.OVERVIEW : urlTab;
   const dispatch = useDispatch();
   const [adjustForDowntime, setAdjustForDowntime] = useState(false);
   const [results, setResults] = useState<ParseResults | null>(null);
@@ -218,6 +222,7 @@ const Results = (props: PassedProps) => {
               tabs={results ? results.tabs : []}
               makeTabUrl={props.makeTabUrl}
               selectedTab={selectedTab}
+              hasSummary={hasSummary}
               selectedPhaseIndex={props.selectedPhaseIndex}
               handlePhaseSelection={props.handlePhaseSelection}
               handleTimeSelection={props.applyFilter}

@@ -49,6 +49,7 @@ import BlessingOfSacrifice from './modules/core/Defensives/BlessingOfSacrifice';
 import HolyBulwark from './modules/core/Defensives/HolyBulwark';
 import LayingDownArms from './modules/talents/LayingDownArms';
 import Guide from './Guide';
+import Summary from './Summary';
 import DefensiveBuffs from './modules/core/Defensives/Defensivebuffs';
 import Valiance from './modules/talents/Valiance';
 import Wings from './modules/core/Wings';
@@ -56,6 +57,7 @@ import Lightbearer from '../shared/Lightbearer';
 
 class CombatLogParser extends CoreCombatLogParser {
   static guide = Guide;
+  static summary = Summary;
   static specModules = {
     // Core
     builderUse: BuilderUse,

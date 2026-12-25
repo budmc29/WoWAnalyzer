@@ -797,9 +797,26 @@ class CombatLogParser {
   }
 
   static guide?: Guide;
+  /**
+   * Optional short version of the guide. When a spec has one it gets a "Summary" tab in front of
+   * the Overview, and that is the tab a report opens on.
+   */
+  static summary?: Guide;
+
+  get hasSummary(): boolean {
+    return (this.constructor as typeof CombatLogParser).summary !== undefined;
+  }
+
   buildGuide() {
-    const ctor = this.constructor as typeof CombatLogParser;
-    if (ctor.guide === undefined) {
+    return this.wrapGuide((this.constructor as typeof CombatLogParser).guide);
+  }
+
+  buildSummary() {
+    return this.wrapGuide((this.constructor as typeof CombatLogParser).summary);
+  }
+
+  private wrapGuide(Component: Guide | undefined) {
+    if (Component === undefined) {
       return undefined;
     }
 
@@ -809,7 +826,6 @@ class CombatLogParser {
       events: this.eventHistory,
     };
 
-    const Component = ctor.guide;
     return () => (
       <GuideContainer>
         <GuideContext value={props}>

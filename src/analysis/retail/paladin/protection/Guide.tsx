@@ -11,6 +11,23 @@ import PerformanceStrongWithTooltip from 'interface/PerformanceStrongWithTooltip
 
 import MajorDefensives from './modules/core/Defensives';
 import { formatShare } from './guide/percent';
+import {
+  PERFECT_HOLY_POWER_WASTE,
+  GOOD_HOLY_POWER_WASTE,
+  OK_HOLY_POWER_WASTE,
+  DIVINE_TOLL_WITH_WINGS,
+  HOLY_BULWARK_GOOD_BEFORE,
+  HOLY_BULWARK_OK_BEFORE,
+  HOLY_BULWARK_OK_AFTER,
+  holyBulwarkPerformance,
+  wingsDurationPerformance,
+  PERFECT_VALOR_AT_MAX,
+  GOOD_VALOR_AT_MAX,
+  OK_VALOR_AT_MAX,
+  PERFECT_VANGUARD_LOST,
+  GOOD_VANGUARD_LOST,
+  OK_VANGUARD_LOST,
+} from './guide/grading';
 import SurviveSection from './guide/SurviveSection';
 import ImprovementPlanSection from './guide/ImprovementPlanSection';
 import { FoundationDowntimeSection } from 'interface/guide/foundation/FoundationDowntimeSection';
@@ -61,9 +78,6 @@ export default function Guide({ modules, events, info }: GuideProps<typeof Comba
   );
 }
 
-const PERFECT_HOLY_POWER_WASTE = 0.05;
-const GOOD_HOLY_POWER_WASTE = 0.1;
-const OK_HOLY_POWER_WASTE = 0.2;
 function ResourceUsageSection({ modules, info }: GuideProps<typeof CombatLogParser>) {
   const percentHolyPowerWasted = modules.holyPowerTracker.percentWasted;
   let percentHolyPowerWastedPerformance = QualitativePerformance.Fail;
@@ -121,41 +135,6 @@ const GRADE_LABELS: Partial<Record<QualitativePerformance, string>> = {
   [QualitativePerformance.Ok]: 'OK',
   [QualitativePerformance.Fail]: 'Bad',
 };
-const DIVINE_TOLL_WITH_WINGS = 3000;
-const HOLY_BULWARK_GOOD_BEFORE = 5000;
-const HOLY_BULWARK_OK_BEFORE = 8000;
-const HOLY_BULWARK_OK_AFTER = 8000;
-function holyBulwarkPerformance(
-  before: number | undefined,
-  after: number | undefined,
-  atMaxCharges: boolean,
-) {
-  if (before !== undefined && before < HOLY_BULWARK_PERFECT_BEFORE) {
-    return QualitativePerformance.Perfect;
-  } else if ((before !== undefined && before < HOLY_BULWARK_GOOD_BEFORE) || atMaxCharges) {
-    return QualitativePerformance.Good;
-  } else if (
-    (before !== undefined && before < HOLY_BULWARK_OK_BEFORE) ||
-    (after !== undefined && after <= HOLY_BULWARK_OK_AFTER)
-  ) {
-    return QualitativePerformance.Ok;
-  }
-  return QualitativePerformance.Fail;
-}
-function wingsDurationPerformance(
-  duration: number,
-  thresholds: { perfect: number; good: number; ok: number },
-) {
-  if (duration >= thresholds.perfect) {
-    return QualitativePerformance.Perfect;
-  } else if (duration >= thresholds.good) {
-    return QualitativePerformance.Good;
-  } else if (duration >= thresholds.ok) {
-    return QualitativePerformance.Ok;
-  }
-  return QualitativePerformance.Fail;
-}
-
 function WingsSection({ modules, info }: GuideProps<typeof CombatLogParser>) {
   if (!info.combatant.hasTalent(talents.ZEALOTS_PARAGON_TALENT)) {
     return null;
@@ -407,9 +386,6 @@ function WingsSection({ modules, info }: GuideProps<typeof CombatLogParser>) {
   );
 }
 
-const PERFECT_VALOR_AT_MAX = 0.9;
-const GOOD_VALOR_AT_MAX = 0.8;
-const OK_VALOR_AT_MAX = 0.7;
 function InstrumentOfTheDivineSubSection({ modules, info }: GuideProps<typeof CombatLogParser>) {
   const { valorCasts, castsAtMax } = modules.instrumentOfTheDivine;
   const percentAtMax = valorCasts.length === 0 ? 1 : castsAtMax.length / valorCasts.length;
@@ -513,9 +489,6 @@ function InstrumentOfTheDivineSubSection({ modules, info }: GuideProps<typeof Co
   );
 }
 
-const PERFECT_VANGUARD_LOST = 0;
-const GOOD_VANGUARD_LOST = 0.05;
-const OK_VANGUARD_LOST = 0.1;
 function GloryOfTheVanguardSubSection({ modules, info }: GuideProps<typeof CombatLogParser>) {
   const { gained, used, lostInWings, lost, lostCount } = modules.gloryOfTheVanguard;
   const percentLost = gained === 0 ? 0 : lostCount / gained;

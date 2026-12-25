@@ -11,6 +11,7 @@ import {
   InsanityIcon,
   StatisticsIcon,
   TimelineIcon,
+  WarningIcon,
   MoreIcon as OtherIcon,
 } from 'interface/icons';
 import { isMessageDescriptor } from 'localization/isMessageDescriptor';
@@ -21,6 +22,7 @@ import type Fight from 'parser/core/Fight';
 import { type PlayerDetails } from 'parser/core/Player';
 import { ComponentType, JSX, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import TABS from '../TABS';
 import HeaderBackground from './HeaderBackground';
 import { currentExpansion } from 'game/GameBranch';
 import * as difficulty from 'game/DIFFICULTIES';
@@ -50,6 +52,8 @@ interface HeaderProps {
   fight: Fight;
   tabs: ParseResultsTab[];
   selectedTab: string;
+  /** The spec has a Summary tab, shown in front of the Overview. */
+  hasSummary: boolean;
   makeTabUrl: (url: string) => string;
   isLoading: boolean;
   selectedPhaseIndex: number;
@@ -62,6 +66,15 @@ interface InternalTab extends ParseResultsTab {
   icon: ComponentType;
   hidden?: boolean;
 }
+
+const summaryTab = {
+  icon: WarningIcon,
+  title: defineMessage({
+    id: 'interface.report.results.navigationBar.summary',
+    message: 'Summary',
+  }),
+  url: TABS.SUMMARY,
+} satisfies Omit<InternalTab, 'render'>;
 
 const standardTabs = {
   before: [
@@ -134,6 +147,7 @@ export default function Header({
   config,
   tabs,
   selectedTab,
+  hasSummary,
   makeTabUrl,
   boss,
   fight,
@@ -146,11 +160,12 @@ export default function Header({
   const tabList = useMemo(
     () =>
       [
+        ...(hasSummary ? [summaryTab] : []),
         ...standardTabs.before,
         ...tabs.map((tab) => ({ ...tab, icon: OtherIcon })),
         ...standardTabs.after,
       ] as InternalTab[],
-    [tabs],
+    [tabs, hasSummary],
   );
   const navigate = useNavigate();
   const [selectedPull] = useSelectedPull(fight);

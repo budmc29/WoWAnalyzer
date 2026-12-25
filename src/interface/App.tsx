@@ -15,7 +15,8 @@ const appRoutes = createRoutesFromElements(
     <Route path="character/:region/:realm/:name" lazy={() => import('./routes/character')} />
     <Route path="guild/:region/:realm/:name" lazy={() => import('./routes/guild')} />
     <Route path="report/:reportCode/:fightId?/:player?/:build?" lazy={() => import('./report')}>
-      <Route index lazy={() => import('./routes/report/overview')} />
+      <Route index lazy={() => import('./routes/report/summary')} />
+      <Route path="summary" lazy={() => import('./routes/report/summary')} />
       <Route path="overview" lazy={() => import('./routes/report/overview')} />
       <Route path="statistics" lazy={() => import('./routes/report/statistics')} />
       <Route path="timeline" lazy={() => import('./routes/report/timeline')} />
