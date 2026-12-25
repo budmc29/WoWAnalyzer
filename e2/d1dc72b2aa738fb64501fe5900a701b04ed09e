@@ -1,0 +1,21 @@
+src/analysis/retail/paladin/protection/guide/ShieldOfTheRighteousSection.tsx
+  s_e8386fadf04941::t_29b397ff183824 103
+src/analysis/retail/paladin/protection/guide/improvementPlan.ts
+  s_e8386fadf04941::t_49a237eb911e62 163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2d1dc72b2aa738fb64501fe5900a701b04ed09e",
+  "prompts": {},
+  "sessions": {
+    "s_e8386fadf04941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97793267-7bed-4f6d-b64e-7de2bd4ef723",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Theo Chirica <theo.chirica@lendable.co.uk>"
+    }
+  }
+}
